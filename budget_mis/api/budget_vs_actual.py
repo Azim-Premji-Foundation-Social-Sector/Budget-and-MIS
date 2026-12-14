@@ -222,6 +222,35 @@ def get_combined_actuals_report(
 	erp_cost_center_value: str | list | dict | None = None,
 	theme_names: str | list | dict | None = None,
 ):
+	# Only scope on a genuine direct HTTP call - internal callers pass
+	# unit=None intentionally to get an unscoped result (see _combined_actuals_report).
+	return _combined_actuals_report(
+		financial_year,
+		month,
+		unit,
+		cost_center,
+		location_code,
+		erp_loc_value,
+		erp_cost_center_value,
+		theme_names,
+		scope=is_direct_http_call(get_combined_actuals_report),
+	)
+
+
+def _combined_actuals_report(
+	financial_year,
+	month,
+	unit,
+	cost_center,
+	location_code,
+	erp_loc_value,
+	erp_cost_center_value,
+	theme_names,
+	scope,
+):
+	"""Body of get_combined_actuals_report. `scope` says whether to limit the result to
+	the calling user's allowed units; export_budget_vs_actual passes True so the export
+	is recomputed here with the same scoping as the page, not taken from the browser."""
 	if not financial_year:
 		frappe.throw("Financial Year is required")
 	if not month:
@@ -231,7 +260,7 @@ def get_combined_actuals_report(
 	# unit=None intentionally to get an unscoped result and must not be
 	# narrowed by whatever the current session user happens to be (same
 	# convention as get_budget_ytd_by_sequence in api/budget_summary.py).
-	if is_direct_http_call(get_combined_actuals_report):
+	if scope:
 		unit = _clean_units(unit)
 		if unit:
 			require_unit_access(unit)
@@ -268,7 +297,7 @@ def get_combined_actuals_report(
 			financial_year,
 			month,
 			grouped_actuals_data,
-			scope_to_allowed_units=is_direct_http_call(get_combined_actuals_report),
+			scope_to_allowed_units=scope,
 		)
 
 	# No theme selected (manual Unit/Cost Center/Location Code picks): fan
