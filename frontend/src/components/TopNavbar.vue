@@ -7,6 +7,19 @@
 		class="relative z-10 flex h-11 flex-shrink-0 items-center gap-4 border-b border-outline-gray-1 bg-surface-white px-5"
 	>
 		<div class="flex min-w-0 flex-1 items-center gap-2">
+			<!-- Modules: every module, grouped as they were on the old Home page
+      (data/moduleMenu.js). Home itself is the Explore view now. -->
+			<Button
+				v-if="moduleGroups.length"
+				variant="ghost"
+				size="sm"
+				tooltip="Modules"
+				aria-label="Modules"
+				:aria-expanded="modulesOpen"
+				@click="modulesOpen = true"
+			>
+				<LucideIcon name="layout-grid" class="h-4 w-4" />
+			</Button>
 			<!-- No module open -> AppLayout.vue doesn't mount the sidebar, so the
       logo and app name (normally in the sidebar header) ride here instead.
       A plain link to Home. -->
@@ -68,18 +81,6 @@
 		</div>
 
 		<div class="flex flex-shrink-0 items-center gap-2">
-			<!-- Modules: every module, grouped as they were on the old Home page
-      (data/moduleMenu.js). Home itself is the Explore view now. -->
-			<Dropdown
-				v-if="moduleMenuOptions.length"
-				:options="moduleMenuOptions"
-				placement="bottom-end"
-			>
-				<Button variant="ghost" size="sm" aria-label="Modules">
-					<template #prefix><LucideIcon name="layout-grid" class="h-4 w-4" /></template>
-					Modules
-				</Button>
-			</Dropdown>
 			<!-- Opens the Cmd/Ctrl+K command palette (it also listens for the
       shortcut itself). -->
 			<Button
@@ -196,7 +197,47 @@
 				</button>
 			</Dropdown>
 		</div>
-	</div>
+		<!-- Modules side panel: slides in from the left; click outside, Esc or a
+      module closes it. -->
+	<Teleport to="body">
+		<Transition name="modules-panel">
+			<div
+				v-if="modulesOpen"
+				class="fixed inset-0 z-50 flex"
+				@keydown.esc="modulesOpen = false"
+			>
+				<aside
+					class="modules-panel-body relative z-10 flex h-full w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-outline-gray-1 bg-surface-white p-3 shadow-xl"
+					role="dialog"
+					aria-label="Modules"
+				>
+					<div class="mb-2 flex items-center justify-between px-2">
+						<span class="text-base font-semibold text-ink-gray-8">Modules</span>
+						<Button variant="ghost" size="sm" aria-label="Close" @click="modulesOpen = false">
+							<LucideIcon name="x" class="h-4 w-4" />
+						</Button>
+					</div>
+					<div v-for="g in moduleGroups" :key="g.key" class="mb-3">
+						<div class="px-2 py-1 text-xs font-medium uppercase text-ink-gray-5">
+							{{ g.label }}
+						</div>
+						<button
+							v-for="i in g.items"
+							:key="i.key"
+							type="button"
+							class="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm text-ink-gray-8 duration-150 ease-in-out hover:bg-surface-gray-2"
+							@click="openModule(i)"
+						>
+							<LucideIcon :name="i.icon || 'layout-grid'" class="h-4 w-4 flex-shrink-0" />
+							<span class="truncate">{{ i.label }}</span>
+						</button>
+					</div>
+				</aside>
+				<div class="absolute inset-0 bg-black/30" @click="modulesOpen = false" />
+			</div>
+		</Transition>
+	</Teleport>
+</div>
 
 	<ProfileSettingsModal v-model="profileModalOpen" />
 
@@ -340,6 +381,22 @@ expand-and-fade is missed. */
 		animation: none;
 	}
 }
+.modules-panel-enter-active,
+.modules-panel-leave-active {
+	transition: opacity 0.18s ease;
+}
+.modules-panel-enter-active .modules-panel-body,
+.modules-panel-leave-active .modules-panel-body {
+	transition: transform 0.18s ease;
+}
+.modules-panel-enter-from,
+.modules-panel-leave-to {
+	opacity: 0;
+}
+.modules-panel-enter-from .modules-panel-body,
+.modules-panel-leave-to .modules-panel-body {
+	transform: translateX(-100%);
+}
 </style>
 
 <script setup>
@@ -432,18 +489,20 @@ onMounted(() => {
 
 // The Modules menu: one group per section, each module with its own icon.
 const { groups: moduleGroups } = useModuleMenu();
-const moduleIcon = (name) => () =>
-	h(LucideIcon, { name: name || "layout-grid", class: "h-4 w-4" });
-const moduleMenuOptions = computed(() =>
-	moduleGroups.value.map((g) => ({
-		group: g.label,
-		items: g.items.map((i) => ({
-			label: i.label,
-			icon: moduleIcon(i.icon),
-			onClick: i.onClick,
-		})),
-	}))
+const modulesOpen = ref(false);
+const openModule = (item) => {
+	modulesOpen.value = false;
+	item.onClick();
+};
+watch(
+	() => route.fullPath,
+	() => (modulesOpen.value = false)
 );
+onMounted(() => {
+	window.addEventListener("keydown", (e) => {
+		if (e.key === "Escape") modulesOpen.value = false;
+	});
+});
 
 const profileMenuOptions = computed(() => [
 	{
