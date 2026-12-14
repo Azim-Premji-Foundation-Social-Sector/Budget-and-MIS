@@ -12,7 +12,7 @@ from budget_mis.api.helper import (
 	get_actuals_cache_duration_seconds,
 	get_peoplesoft_prod_credentials,
 )
-from budget_mis.api.response_crypto import is_direct_http_call
+from budget_mis.api.response_crypto import is_direct_http_call, whitelist
 from budget_mis.master.doctype.erp_actuals_call_log.erp_actuals_call_log import log_call
 from budget_mis.utils import get_allowed_units, guest_api, require_system_manager_on_direct_call
 
@@ -622,7 +622,7 @@ ERP_ACTUALS_EXPORT_METHODS = {
 
 
 # Excel export for the ERP Actuals page: either exports client-supplied `rows` as-is (the table the user is already looking at), or re-fetches via fetch_actuals_ytd/fetch_actuals_month_wise keyed by method_key - the re-fetch path calls fn() as a plain internal Python call, so fn's own is_direct_http_call scoping never fires, meaning this function must (and does) re-scope the rows itself before writing the sheet.
-@frappe.whitelist()
+@whitelist()
 def export_actuals_excel(
 	fiscal_year: str | int | None,
 	accounting_period: str | int | None,

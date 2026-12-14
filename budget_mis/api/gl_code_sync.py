@@ -4,6 +4,7 @@ import frappe
 import requests
 
 from budget_mis.api.helper import get_peoplesoft_prod_credentials
+from budget_mis.api.response_crypto import whitelist
 
 # GL Account Masters - the full chart of accounts PeopleSoft knows about
 # (SETID/ACCOUNT/EFFDT/EFF_STATUS/DESCR/DESCRSHORT per row), confirmed via
@@ -57,7 +58,7 @@ def _fetch_gl_account_masters_raw():
 # /head_of_expense/sub_head_of_expense on a match) - this is purely an
 # add-what's-missing sync, confirmed as the explicit requirement (no
 # duplicates, no clobbering of already-classified codes).
-@frappe.whitelist(methods=["POST"])
+@whitelist(methods=["POST"])
 def sync_missing_expenses_line_items():
 	if "System Manager" not in frappe.get_roles():
 		frappe.throw(

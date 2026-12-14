@@ -8,6 +8,8 @@ a guest.
 
 import frappe
 
+from budget_mis.api.response_crypto import whitelist
+
 
 def get_branding(default_title="Annual Budget MIS"):
 	"""App title and logo, read from Website Settings. Frappe's own default
@@ -19,7 +21,7 @@ def get_branding(default_title="Annual Budget MIS"):
 
 
 # Reviewed: public by design (login page renders before sign-in); returns only the app title and a public logo URL.
-@frappe.whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
+@whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
 def get_app_branding():
 	title, logo = get_branding()
 	return {
@@ -41,7 +43,7 @@ def _guest_visible_logo(app_logo):
 	return app_logo
 
 
-@frappe.whitelist()
+@whitelist()
 def get_app_config():
 	"""Settings that need a logged-in session but are still safe for every
 	user to read (unlike the AI provider's base URL/model/key) - kept apart
