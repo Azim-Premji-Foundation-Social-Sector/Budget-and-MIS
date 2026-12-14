@@ -138,6 +138,12 @@ flow_agents = ["budget_mis.ai.flow.agents", "budget_mis.ai.studio_agent.agents"]
 # old agent's enabled state/model/Roles over to one created under a renamed Assistant Name.
 after_migrate = ["budget_mis.ai.flow.adopt_previous_agent"]
 
+# Bare base URL -> the app's Home page (a real HTTP redirect, so the address
+# bar shows /budget-mis/home). 302 so browsers don't cache it permanently.
+website_redirects = [
+	{"source": "/", "target": "/budget-mis/home", "redirect_http_status": 302},
+]
+
 website_route_rules = [
 	{"from_route": "/budget-mis/<path:app_path>", "to_route": "budget-mis"},
 	# Frappe's own www/login.py page (the bare "login" endpoint) would
