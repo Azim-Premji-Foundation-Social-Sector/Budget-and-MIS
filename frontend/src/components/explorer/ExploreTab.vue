@@ -74,8 +74,7 @@
 						:title="counts.month > 1 ? 'Show months' : 'Only one: nothing to list'"
 						@click="level !== 'month' && setBy('month')"
 					>
-						<span class="v t-num">{{ counts.month }}</span>
-						<span class="l">{{ counts.month === 1 ? "Month" : "Months" }}</span>
+						<span class="l">Months</span>
 					</button>
 					<button
 						class="nf act"
@@ -105,8 +104,7 @@
 						"
 						@click="level !== k && setBy(k)"
 					>
-						<span class="v t-num">{{ counts[k] }}</span>
-						<span class="l">{{ counts[k] === 1 ? FACETS[k].label : plural(k) }}</span>
+						<span class="l">{{ plural(k) }}</span>
 					</button>
 					<button
 						:id="`ex-chip-${k}`"
@@ -175,7 +173,6 @@
 				<template v-else>
 					<div class="ex-sec">
 						<h2>{{ plural(level) }}</h2>
-						<span class="cnt">{{ results.length }}</span>
 						<span class="ex-sp" />
 						<SortSeg
 							v-if="!ORDER[level]"
@@ -193,7 +190,6 @@
 									<th class="r">Actual</th>
 									<th class="r">Utilisation</th>
 									<th class="r">Variance</th>
-									<th v-if="next" class="r">{{ plural(next) }}</th>
 									<th />
 								</tr>
 							</thead>
@@ -217,7 +213,6 @@
 										{{ r.util == null ? "—" : r.util + "%" }}
 									</td>
 									<td class="r t-num">{{ signed(r.b - r.a) }}</td>
-									<td v-if="next" class="r t-num">{{ r.nc }}</td>
 									<td class="r"><span class="go">›</span></td>
 								</tr>
 							</tbody>
@@ -231,9 +226,6 @@
 										{{ total.util == null ? "—" : total.util + "%" }}
 									</td>
 									<td class="r t-num">{{ signed(total.b - total.a) }}</td>
-									<td v-if="next" class="r t-num">
-										{{ distinctCount(current, next) }}
-									</td>
 									<td />
 								</tr>
 							</tfoot>
@@ -957,6 +949,12 @@ function onDocClick() {
 	gap: 0.4rem;
 	white-space: nowrap;
 	overflow: hidden;
+}
+/* labels only (no counts): centre them in every card */
+.ex-num .nb {
+	align-items: center;
+	justify-content: center;
+	text-align: center;
 }
 .ex-num .nb:disabled {
 	cursor: default;

@@ -31,7 +31,6 @@
 		<div v-if="brk" class="ex-tbl">
 			<h3>
 				{{ plural(brk.k) }}
-				<span class="cnt">{{ brk.rows.length }}</span>
 			</h3>
 			<div class="ex-by">
 				<span class="ex-byh">Break down by</span>
@@ -157,10 +156,7 @@
 
 		<!-- GL codes: the last level, actuals only -->
 		<div v-if="glRows" class="ex-tbl">
-			<h3>
-				GL codes · actuals only
-				<span v-if="glRows.length" class="cnt">{{ glRows.length }}</span>
-			</h3>
+			<h3>GL codes · actuals only</h3>
 			<p v-if="glLoading" class="ex-note">Loading GL codes…</p>
 			<p v-else-if="glError" class="ex-note">Couldn't load the GL codes. Try again later.</p>
 			<p v-else-if="!glRows.length" class="ex-note">No actuals posted to a GL code yet.</p>
@@ -317,16 +313,22 @@ const months = computed(() => {
 // forecasts or "needed to finish" figures.
 const stats = computed(() => {
 	const { b, a, annual, aYtd, util } = kpi.value;
-	// Three figures, each with its own share beside it.
+	// Three figures, the full year first, each with its own share beside it.
 	const out = [
-		{ id: "b", l: "Budget", v: fmt(b), d: "For the period chosen" },
-		{ id: "a", l: "Actual", v: fmt(a), p: pct(util), d: "Utilised of the budget" },
 		{
 			id: "annual",
 			l: "Full year budget",
 			v: fmt(annual),
 			p: annual ? `${Math.round((aYtd / annual) * 100)}%` : "—",
-			d: `Utilised: ${fmt(aYtd)} spent`,
+			d: "Utilised of full year budget",
+		},
+		{ id: "b", l: "Budget", v: fmt(b), d: "For the period chosen" },
+		{
+			id: "a",
+			l: "Actual",
+			v: fmt(a),
+			p: pct(util),
+			d: "Utilised of the budget for the period chosen",
 		},
 	];
 	// Soft fills alternate so neighbouring cards are easy to tell apart.
