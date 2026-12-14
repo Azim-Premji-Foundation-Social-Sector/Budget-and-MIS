@@ -4,6 +4,8 @@ from frappe.utils.html_utils import get_icon_html
 from frappe.utils.oauth import get_oauth2_authorize_url, get_oauth_keys
 from frappe.utils.password import get_decrypted_password
 
+from budget_mis.api.response_crypto import whitelist
+
 
 # Lists every enabled Social Login Key provider with a usable client_id/client_secret/base_url, each with its own ready-to-redirect-to auth_url - the JSON-API equivalent of frappe/www/login.py's own context.provider_logins (that file renders server-side Jinja context for Frappe's stock login page, not callable from a Vue SPA, so this mirrors its exact same filtering/field logic as a whitelisted method instead). Plain allow_guest (NOT the guest_api/require_login wrapper used elsewhere in this app) since this must be callable by a genuinely unauthenticated visitor on the real login page, not just a logged-in session - it returns only public OAuth redirect URLs, no budget data.
 def _safe_redirect_path(redirect_to):
@@ -24,7 +26,7 @@ def _safe_redirect_path(redirect_to):
 
 
 # Reviewed: public by design (login page); returns only public OAuth redirect URLs, redirect_to is sanitised.
-@frappe.whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
+@whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
 def get_sso_providers(redirect_to: str | None = None):
 	redirect_to = _safe_redirect_path(redirect_to)
 	providers = frappe.get_all(

@@ -35,6 +35,8 @@ import re
 import frappe
 from frappe.utils import now_datetime
 
+from budget_mis.api.response_crypto import whitelist
+
 MAX_ROWS = 20000
 
 # Same colours as the on-screen drill-down tables
@@ -47,7 +49,7 @@ TITLE_FG = "111827"  # gray-900
 MUTED_FG = "6B7280"
 
 
-@frappe.whitelist()
+@whitelist()
 def export_drilldown(payload: str | list | dict | None, export_format: str | None = "excel"):
 	payload = frappe.parse_json(payload) if isinstance(payload, str) else (payload or {})
 	payload = frappe._dict(payload)
