@@ -10,6 +10,7 @@ import frappe
 
 @frappe.whitelist(allow_guest=True)
 def get_app_branding():
+	settings = frappe.get_single("Master Settings")
 	return {
 		"app_title": settings.app_title or "Annual Budget MIS",
 		"app_logo": _guest_visible_logo(settings.app_logo),
