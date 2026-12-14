@@ -29,6 +29,7 @@ from frappe.flow import Agent, ToolContext, tool
 
 from budget_mis.ai import tools as budi
 from budget_mis.ai.assistant import FLOW_AGENT_FALLBACK_NAME, flow_agent_name
+from budget_mis.api.financial_year import current_financial_year
 
 _AMOUNT_WORDS = ("budget", "actual", "total", "amount", "spent", "remaining", "variance")
 
@@ -96,11 +97,10 @@ LOCATION = Annotated[str | None, "Location Code(s), as the user gives them."]
 
 def _today() -> dict:
 	today = frappe.utils.getdate()
-	start = today.year if today.month >= 4 else today.year - 1
 	last_month = frappe.utils.add_months(today, -1)
 	return {
 		"today": today.isoformat(),
-		"current_financial_year": f"{start}-{str(start + 1)[-2:]}",
+		"current_financial_year": current_financial_year(),
 		"current_month": today.strftime("%B"),
 		"last_completed_month": last_month.strftime("%B"),
 	}
@@ -210,7 +210,7 @@ def _line_items(head, month, financial_year, unit, operating_unit, cost_center, 
 def _data_freshness(month, financial_year) -> dict:
 	from budget_mis.api.helper import get_accounting_period_from_month
 
-	financial_year = financial_year or frappe.db.get_single_value("Master Settings", "current_financial_year")
+	financial_year = financial_year or current_financial_year()
 	month = month or _last_completed_month()
 	period = get_accounting_period_from_month(month, financial_year)
 	period_key = f"{int(period['fiscal_year'])}-{int(period['accounting_period']):02d}-Actuals"
@@ -530,7 +530,7 @@ def chart_actuals(
 			"note": "No budget or actuals to chart for this selection (check the names, or the user may lack access)."
 		}
 	rows = rows[:25]
-	fy = financial_year or frappe.db.get_single_value("Master Settings", "current_financial_year")
+	fy = financial_year or current_financial_year()
 	# a Unit's long description goes in the table only; an Operating Unit's own name is kept whole
 	labels = [r["name"].split(" (")[0] if by == "unit" else r["name"] for r in rows]
 	if metric == "utilization":
