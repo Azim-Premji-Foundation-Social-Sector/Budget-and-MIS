@@ -320,10 +320,16 @@ const stats = computed(() => {
 			l: "Full year budget",
 			v: fmt(annual),
 			p: annual ? `${Math.round((aYtd / annual) * 100)}%` : "—",
-			d: `Utilised: ${fmt(aYtd)} spent`,
+			d: "Utilised of full year budget",
 		},
 		{ id: "b", l: "Budget", v: fmt(b), d: "For the period chosen" },
-		{ id: "a", l: "Actual", v: fmt(a), p: pct(util), d: "Utilised of the budget" },
+		{
+			id: "a",
+			l: "Actual",
+			v: fmt(a),
+			p: pct(util),
+			d: "Utilised of the budget for the period chosen",
+		},
 	];
 	// Soft fills alternate so neighbouring cards are easy to tell apart.
 	out.forEach((t, i) => (t.g = `c${(i % 2) + 1}`));
