@@ -952,7 +952,9 @@ function resendCode() {
 const ssoProviders = ref([]);
 const ssoProvidersResource = createResource({
 	url: "budget_mis.api.sso.get_sso_providers",
-	makeParams: () => ({ redirect_to: "/home" }),
+	// The app lives under /budget-mis: a bare "/home" is the site root's
+	// /home, which doesn't exist, so SSO landed on "Page not found".
+	makeParams: () => ({ redirect_to: "/budget-mis/home" }),
 	onSuccess(data) {
 		ssoProviders.value = Array.isArray(data) ? data : [];
 	},
