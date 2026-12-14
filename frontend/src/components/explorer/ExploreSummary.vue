@@ -474,8 +474,10 @@ watch(
 	padding: 0.5rem 0.75rem;
 	display: grid;
 	gap: 0.05rem;
-	align-content: start;
-	text-align: left;
+	/* contents centred both ways */
+	align-content: center;
+	justify-items: center;
+	text-align: center;
 	border: 0;
 	min-width: 0;
 	font: inherit;
