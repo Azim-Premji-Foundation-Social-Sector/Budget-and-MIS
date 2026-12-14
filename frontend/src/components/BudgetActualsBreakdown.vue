@@ -1039,7 +1039,14 @@ async function exportExcel() {
 		const result = await call("budget_mis.api.export_reports.export_budget_vs_actual", {
 			financial_year: props.financialYear,
 			month: month.value,
-			heads_data: JSON.stringify(actualsHeads.value),
+			// The server recomputes the report from these filters (scoped to this user);
+			// it never exports figures sent from the browser.
+			unit: baFilters.units.join(",") || undefined,
+			cost_center: baFilters.costCenters.join(",") || undefined,
+			location_code: baFilters.locationCodes.join(",") || undefined,
+			erp_cost_center_value: erpCostCenterValues.value.join(",") || undefined,
+			erp_loc_value: erpLocationValues.value.join(",") || undefined,
+			theme_names: themeSelectionNames.value.join(",") || undefined,
 		});
 		if (!downloadXlsx(result)) window.alert("Export failed — no data returned.");
 	} catch (e) {
