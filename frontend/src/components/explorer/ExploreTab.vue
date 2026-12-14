@@ -577,8 +577,13 @@ const current = computed(() => filteredAll.value.filter(inPeriod));
 const counts = computed(() =>
 	Object.fromEntries(FACET_KEYS.map((k) => [k, distinctCount(current.value, k)]))
 );
-const level = computed(() => pickLevel(counts.value, levels.value, st.value.by));
 const anyChosen = computed(() => FACET_KEYS.some((k) => st.value.sel[k].size));
+// The page opens on Operating Units, even for someone who can see only one.
+const level = computed(() =>
+	!st.value.by && !anyChosen.value && counts.value.ou
+		? "ou"
+		: pickLevel(counts.value, levels.value, st.value.by)
+);
 const next = computed(() => {
 	const lv = levels.value;
 	const i = lv.indexOf(level.value);
@@ -975,7 +980,7 @@ function onDocClick() {
 	color: var(--t-accent);
 }
 .ex-num .l {
-	font-size: 0.9375rem;
+	font-size: 1.0625rem;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
@@ -990,7 +995,7 @@ function onDocClick() {
 		align-items: center;
 	}
 	.ex-num:not(.ex-time) .l {
-		font-size: clamp(0.6875rem, 8cqi, 0.9375rem);
+		font-size: clamp(0.8125rem, 9cqi, 1.0625rem);
 		line-height: 1.15;
 		white-space: normal;
 		overflow-wrap: anywhere;
