@@ -12,7 +12,7 @@ decisions behind it, and how to work on it.
 
 The old Home page and the separate Budget Dashboard are gone. **Home is the
 Explore page** (`/budget-mis/home`); `/budget-dashboard` redirects to it.
-Modules moved into a **Modules** menu in the top bar (and the phone bar).
+Modules moved into the **menu** (three lines, far right of the top bar; the **Modules** button on the phone bar). It is a side panel: account header, Dashboard (the Home page), module groups with dividers, Reload and Logout; the current page is highlighted.
 
 Top to bottom, the page is:
 
