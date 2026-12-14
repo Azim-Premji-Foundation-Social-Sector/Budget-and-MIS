@@ -252,7 +252,6 @@ doc_events = {
 # ---------------
 
 scheduler_events = {
-	"daily": ["budget_mis.api.financial_year.update_current_financial_year"],
 	"cron": {
 		# Checked every 5 minutes so a refresh fires soon after ERP
 		# Credentials.actuals_sync_interval_minutes elapses, however low

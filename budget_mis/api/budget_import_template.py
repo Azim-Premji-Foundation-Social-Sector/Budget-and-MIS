@@ -42,6 +42,7 @@ import frappe
 import xlsxwriter
 from frappe.utils import nowdate
 
+from budget_mis.api.financial_year import current_financial_year
 from budget_mis.utils import is_finance_admin
 
 
@@ -125,7 +126,7 @@ def generate_budget_template(user=None, entity_data=None):
 
 	template_items = import_template.import_template_item_list
 
-	financial_year = frappe.db.get_single_value("Master Settings", "current_financial_year")
+	financial_year = current_financial_year()
 
 	# ── Decide mappings source ─────────────────────────────
 	if entity_data:

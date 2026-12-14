@@ -5,8 +5,6 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "fincial_year_details_section",
-  "current_financial_year",
   "section_break_ai",
   "ai_assistant_enabled",
   "ai_bot_name",
@@ -18,19 +16,6 @@
   "ai_api_key"
  ],
  "fields": [
-  {
-   "fieldname": "fincial_year_details_section",
-   "fieldtype": "Section Break",
-   "label": "Fincial Year Details"
-  },
-  {
-   "fieldname": "current_financial_year",
-   "fieldtype": "Link",
-   "label": "Current Fincial Year",
-   "options": "Financial Year List",
-   "read_only": 1,
-   "description": "Set automatically every day. The year starts on 1 April."
-  },
   {
    "fieldname": "section_break_ai",
    "fieldtype": "Section Break",
