@@ -953,6 +953,8 @@ function onDocClick() {
 /* labels only (no counts): centre them in every card */
 .ex-num .nb {
 	align-items: center;
+	justify-content: center;
+	text-align: center;
 }
 .ex-num .nb:disabled {
 	cursor: default;
