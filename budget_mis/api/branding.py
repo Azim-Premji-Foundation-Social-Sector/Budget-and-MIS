@@ -35,9 +35,7 @@ def get_app_config():
 	"""Settings that need a logged-in session but are still safe for every
 	user to read (unlike the AI provider's base URL/model/key) - kept apart
 	from get_app_branding so a guest can never reach this."""
-	settings = frappe.get_single("Master Settings")
 	return {
-		"helpdesk_url": settings.helpdesk_url or None,
 		# Only System Manager (the doctype's one write role) can actually
 		# save Master Settings - frappe.has_permission is the real,
 		# per-user check (unlike the doctype meta's permissions array,

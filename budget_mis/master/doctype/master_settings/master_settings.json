@@ -11,16 +11,12 @@
   "app_logo",
   "fincial_year_details_section",
   "current_financial_year",
-  "current_month",
-  "section_break_help",
-  "helpdesk_url",
   "section_break_ai",
   "ai_assistant_enabled",
   "ai_bot_name",
   "ai_daily_message_limit",
   "ai_style_instructions",
   "column_break_ai",
-  "ai_provider",
   "ai_api_base_url",
   "ai_model",
   "ai_api_key"
@@ -60,23 +56,6 @@
    "options": "Financial Year List"
   },
   {
-   "fieldname": "current_month",
-   "fieldtype": "Link",
-   "label": "Current Month",
-   "options": "Months List"
-  },
-  {
-   "fieldname": "section_break_help",
-   "fieldtype": "Section Break",
-   "label": "Help & Support"
-  },
-  {
-   "description": "Shown as a 'Help & Support' link in the app sidebar. Leave blank to hide it.",
-   "fieldname": "helpdesk_url",
-   "fieldtype": "Data",
-   "label": "Helpdesk URL"
-  },
-  {
    "fieldname": "section_break_ai",
    "fieldtype": "Section Break",
    "label": "AI Assistant"
@@ -106,14 +85,6 @@
   {
    "fieldname": "column_break_ai",
    "fieldtype": "Column Break"
-  },
-  {
-   "default": "Custom",
-   "description": "Convenience label only - the actual request always uses the Base URL below, so any OpenAI-compatible endpoint works.",
-   "fieldname": "ai_provider",
-   "fieldtype": "Select",
-   "label": "Provider Preset",
-   "options": "Custom\nOpenAI\nGemini\nGroq\nOpenRouter\nOllama (self-hosted)"
   },
   {
    "description": "OpenAI-compatible chat completions endpoint, e.g. https://api.groq.com/openai/v1",
