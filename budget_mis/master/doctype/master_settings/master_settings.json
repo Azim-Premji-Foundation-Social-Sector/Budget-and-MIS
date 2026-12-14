@@ -18,6 +18,7 @@
   "ai_assistant_enabled",
   "ai_bot_name",
   "ai_daily_message_limit",
+  "ai_style_instructions",
   "column_break_ai",
   "ai_provider",
   "ai_api_base_url",
@@ -133,6 +134,12 @@
    "fieldname": "ai_api_key",
    "fieldtype": "Password",
    "label": "API Key"
+  },
+  {
+   "description": "Added to the instructions of both Budi and the Report Builder. Leave blank to use the built-in default.",
+   "fieldname": "ai_style_instructions",
+   "fieldtype": "Long Text",
+   "label": "Writing Style Instructions"
   }
  ],
  "grid_page_length": 50,

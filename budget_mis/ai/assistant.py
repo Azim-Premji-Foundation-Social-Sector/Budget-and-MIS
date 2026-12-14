@@ -11,6 +11,7 @@ import json
 import frappe
 from frappe import _
 
+from budget_mis.ai.style import get_style_instructions
 from budget_mis.ai.tools import TOOL_FUNCTIONS, TOOL_SCHEMAS
 
 MAX_TOOL_ITERATIONS = 6
@@ -140,6 +141,8 @@ def _build_system_prompt(bot_name):
 		+ _addressing_rule()
 		+ "\n\n"
 		+ DATA_HANDLING_RULES
+		+ "\n\n"
+		+ get_style_instructions()
 		+ "\n\n"
 		+ current_date_fact
 		+ "\n\n"

@@ -39,6 +39,7 @@ from budget_mis.ai.flow import (
 	list_operating_units,
 	search_records,
 )
+from budget_mis.ai.style import get_style_instructions
 
 AGENT_NAME = "Report Builder"
 GUIDES = ("SKILL", "RULES", "DESIGN", "BUILT_IN_COMPONENTS", "ROUTING")
@@ -378,7 +379,7 @@ def agents() -> list[Agent]:
 			name=AGENT_NAME,
 			model=model,
 			description="Builds report and chart pages in Frappe Studio as drafts. System Manager only.",
-			instructions=INSTRUCTIONS,
+			instructions=INSTRUCTIONS + "\n\n" + get_style_instructions(),
 			tools=TOOLS,
 		)
 	]
