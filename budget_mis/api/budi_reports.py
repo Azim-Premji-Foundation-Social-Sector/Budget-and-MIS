@@ -12,6 +12,7 @@ import json
 
 import frappe
 
+from budget_mis.api.financial_year import current_financial_year
 from budget_mis.api.response_crypto import is_direct_http_call
 from budget_mis.utils import guest_api, is_finance_admin
 
@@ -47,9 +48,7 @@ def get_report(name: str) -> dict:
 	doc = frappe.get_doc("Budi Report", name)
 	doc.check_permission("read")
 	month = doc.month or flow._last_completed_month()
-	financial_year = doc.financial_year or frappe.db.get_single_value(
-		"Master Settings", "current_financial_year"
-	)
+	financial_year = doc.financial_year or current_financial_year()
 	wanted = json.loads(doc.names) if doc.names else None
 	rows = row_names(flow._group_rows(doc.report_by, month, doc.financial_year or None), doc.report_by, wanted)
 	return {

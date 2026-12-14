@@ -24,6 +24,7 @@ apart - the same reasoning chw's dynamic get_app_modules() lookup follows.
 import frappe
 from frappe import _
 
+from budget_mis.api.financial_year import current_financial_year
 from budget_mis.utils import get_allowed_units, is_finance_admin
 
 ALLOWED_DOCTYPES = {
@@ -360,7 +361,7 @@ def get_budget_summary(
 	from budget_mis.utils import get_allowed_cost_centers, get_allowed_location_codes
 
 	if not financial_year:
-		financial_year = frappe.db.get_single_value("Master Settings", "current_financial_year")
+		financial_year = current_financial_year()
 	if not financial_year:
 		frappe.throw(_("No financial year was given, and none is set as current in Master Settings."))
 
@@ -624,7 +625,7 @@ def get_actuals_summary(
 	from budget_mis.utils import get_allowed_cost_centers, get_allowed_location_codes
 
 	if not financial_year:
-		financial_year = frappe.db.get_single_value("Master Settings", "current_financial_year")
+		financial_year = current_financial_year()
 	if not financial_year:
 		frappe.throw(_("No financial year was given, and none is set as current in Master Settings."))
 
@@ -889,7 +890,7 @@ def get_monthly_mis_summary(financial_year=None, month=None, section=None, table
 	from budget_mis.api.monthly_mis import get_monthly_mis_break_up
 
 	if not financial_year:
-		financial_year = frappe.db.get_single_value("Master Settings", "current_financial_year")
+		financial_year = current_financial_year()
 	if not financial_year:
 		frappe.throw(_("No financial year was given, and none is set as current in Master Settings."))
 	if not month:

@@ -1,11 +1,7 @@
 frappe.query_reports["Consolidated Budget Unit"] = {
     onload: function (report) {
-        // Optional: Auto-fill the Financial Year from Master Settings
-        frappe.db.get_single_value("Master Settings", "current_financial_year").then((fy) => {
-            if (fy) {
-                report.set_filter_value("financial_year", fy);
-            }
-        });
+        // Auto-fill the Financial Year (1 April to 31 March) from today's date
+        report.set_filter_value("financial_year", get_default_financial_year());
 
         // Watch for Unit filter change
         report.page.fields_dict.set_id.df.onchange = () => {
@@ -60,9 +56,7 @@ frappe.query_reports["Consolidated Budget Unit"] = {
 };
 
 function get_default_financial_year() {
-    return frappe.db
-        .get_single_value("Master Settings", "current_financial_year")
-        .then((fy) => {
-            if (fy) return fy;
-        });
+    const today = frappe.datetime.str_to_obj(frappe.datetime.get_today());
+    const start = today.getMonth() >= 3 ? today.getFullYear() : today.getFullYear() - 1;
+    return `${start}-${String(start + 1).slice(-2)}`;
 }
