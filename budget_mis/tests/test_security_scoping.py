@@ -191,3 +191,218 @@ class TestThemeMappingsErpScoping(ScopingBase):
 			sorted(c["erp_cost_center_value"] for c in res["cost_centers"] if c["erp_cost_center_value"]),
 			["ERP-CC-A", "ERP-CC-C", "ERP-CC-OTHER"],
 		)
+
+
+class TestMcpRouteIsScoped(ScopingBase):
+	"""Frappe's built-in MCP endpoint (/api/v2/mcp) replaces form_dict with the tool
+	arguments (no `cmd`) and calls v2.handle_rpc_call itself, so the URL never names
+	the method. The checks must still fire."""
+
+	TB = "budget_mis.api.trial_balance.get_trial_balance_raw_from_erp"
+
+	def _call_via_mcp(self, user, method, name="call_method"):
+		from types import SimpleNamespace
+
+		payload = {
+			"jsonrpc": "2.0",
+			"id": 1,
+			"method": "tools/call",
+			"params": {"name": name, "arguments": {"method": method, "args": {}}},
+		}
+		request = SimpleNamespace(
+			path="/api/v2/mcp",
+			method="POST",
+			get_json=lambda **kw: payload,
+		)
+		old = getattr(frappe.local, "request", None)
+		frappe.local.request = request
+		frappe.set_user(user)
+		try:
+			from frappe.mcp.tools.methods import call_method
+
+			return call_method(method, {"fiscal_year": "2025", "accounting_period": "1"})
+		finally:
+			frappe.local.request = old
+
+	def test_is_direct_http_call_true_for_mcp_target(self):
+		from budget_mis.api import trial_balance
+		from budget_mis.api.response_crypto import is_direct_http_call
+
+		payload = {"params": {"name": "call_method", "arguments": {"method": self.TB}}}
+		from types import SimpleNamespace
+
+		with fake_http_request(path="/api/v2/mcp"):
+			frappe.local.request = SimpleNamespace(path="/api/v2/mcp", get_json=lambda **kw: payload)
+			self.assertTrue(is_direct_http_call(trial_balance.get_trial_balance_raw_from_erp))
+			self.assertFalse(is_direct_http_call(FN))  # other endpoint: not the target
+
+	def test_unknown_mcp_target_fails_closed(self):
+		from types import SimpleNamespace
+
+		from budget_mis.api.response_crypto import is_direct_http_call
+
+		with fake_http_request(path="/api/v2/mcp"):
+			frappe.local.request = SimpleNamespace(path="/api/v2/mcp", get_json=lambda **kw: {})
+			self.assertTrue(is_direct_http_call(FN))
+
+	def test_call_method_tool_enforces_system_manager(self):
+		with self.assertRaises(frappe.PermissionError):
+			self._call_via_mcp(NOACCESS, self.TB)
+
+
+class TestEntrypointFailsClosed(ScopingBase):
+	"""is_direct_http_call must not depend on knowing the route: the first budget_mis
+	endpoint entered during an HTTP request is the one the client asked for."""
+
+	def _run(self, outer, inner_check):
+		from types import SimpleNamespace
+
+		from budget_mis.api.response_crypto import entrypoint
+
+		seen = {}
+
+		@entrypoint
+		def inner():
+			seen["inner"] = inner_check(inner)
+			return 1
+
+		@entrypoint
+		def top():
+			seen["top"] = inner_check(top)
+			return inner()
+
+		old = getattr(frappe.local, "request", None)
+		# a route this app has never heard of: no cmd, unknown path
+		frappe.local.request = SimpleNamespace(path="/api/v9/some/new/route")
+		try:
+			top() if outer else inner()
+		finally:
+			frappe.local.request = old
+		return seen
+
+	def test_first_endpoint_is_direct_on_unknown_route(self):
+		from budget_mis.api.response_crypto import is_direct_http_call
+
+		seen = self._run(True, is_direct_http_call)
+		self.assertTrue(seen["top"])
+		self.assertFalse(seen["inner"])  # internal call from top
+
+	def test_no_http_request_is_never_direct(self):
+		from budget_mis.api.response_crypto import is_direct_http_call
+
+		old = getattr(frappe.local, "request", None)
+		frappe.local.request = None
+		try:
+			seen = {}
+			from budget_mis.api.response_crypto import entrypoint
+
+			@entrypoint
+			def f():
+				seen["v"] = is_direct_http_call(f)
+
+			f()
+		finally:
+			frappe.local.request = old
+		self.assertFalse(seen["v"])
+
+	def test_whitelist_wrapper_marks_entry_for_plain_endpoints(self):
+		# an endpoint decorated with the app's whitelist() that calls a guest_api
+		# function internally must NOT make that inner call look direct
+		from types import SimpleNamespace
+
+		from budget_mis.api.response_crypto import is_direct_http_call
+
+		old = getattr(frappe.local, "request", None)
+		frappe.local.request = SimpleNamespace(path="/api/v2/method/x")
+		try:
+			result = {}
+
+			def probe():
+				result["inner"] = is_direct_http_call(FN)
+
+			outer = grouped_actuals.__dict__  # noqa: F841 - FN's module is importable
+			from budget_mis.api import response_crypto as rc
+
+			@rc.entrypoint
+			def outer_endpoint():
+				probe()
+
+			outer_endpoint()
+		finally:
+			frappe.local.request = old
+		self.assertFalse(result["inner"])
+
+
+class TestFoundationExportsAreAdminOnly(ScopingBase):
+	NAMES = (
+		"export_ppt",
+		"export_summary_inr",
+		"export_headcount",
+		"export_annual",
+		"export_estimate",
+		"export_budget_estimate",
+		"export_all",
+	)
+
+	def test_non_admin_is_refused_over_http(self):
+		from budget_mis.api import export_reports
+
+		frappe.set_user(RESTRICTED)
+		for name in self.NAMES:
+			fn = getattr(export_reports, name)
+			with fake_http_request(path=f"/api/v2/method/budget_mis.api.export_reports.{name}"):
+				frappe.local.request.path = f"/api/v2/method/budget_mis.api.export_reports.{name}"
+				with self.assertRaises(frappe.PermissionError, msg=name):
+					import inspect
+
+					fn(*([None] * len(inspect.signature(fn).parameters)))
+
+	def test_export_is_stamped_with_provenance(self):
+		import base64
+		import io
+
+		import openpyxl
+
+		from budget_mis.api import export_reports
+
+		frappe.set_user("Administrator")
+		wb = openpyxl.Workbook()
+		wb.active["A1"] = "x"
+		data = export_reports._wb_to_b64(wb)
+		ws = openpyxl.load_workbook(io.BytesIO(base64.b64decode(data))).active
+		self.assertIn(
+			"not independently verified", " ".join(str(c.value) for r in ws.iter_rows() for c in r if c.value)
+		)
+
+
+class TestBudgetVsActualExportRecomputes(ScopingBase):
+	def test_export_ignores_client_figures_and_scopes_to_user(self):
+		import base64
+		import io
+		from unittest.mock import patch
+
+		import openpyxl
+
+		from budget_mis.api import export_reports
+
+		server_heads = [{"name": "REAL HEAD", "ytd": 10, "total_posted_amt_ytd": 5, "sub_heads": []}]
+		fake = [{"name": "FORGED HEAD", "ytd": 999999, "total_posted_amt_ytd": 1}]
+		frappe.set_user(RESTRICTED)
+		with patch(
+			"budget_mis.api.budget_vs_actual._combined_actuals_report", return_value=server_heads
+		) as m:
+			result = export_reports.export_budget_vs_actual(
+				"2025-26", "March", unit="UNIT-A", heads_data=__import__("json").dumps(fake)
+			)
+		self.assertTrue(m.call_args.kwargs["scope"])  # always scoped
+		ws = openpyxl.load_workbook(io.BytesIO(base64.b64decode(result["data"]))).active
+		text = " ".join(str(c.value) for r in ws.iter_rows() for c in r if c.value)
+		self.assertIn("REAL HEAD", text)
+		self.assertNotIn("FORGED HEAD", text)
+
+	def test_unit_outside_access_is_refused(self):
+		from budget_mis.api import export_reports
+
+		frappe.set_user(RESTRICTED)
+		with self.assertRaises(frappe.PermissionError):
+			export_reports.export_budget_vs_actual("2025-26", "March", unit="UNIT-C")

@@ -16,6 +16,8 @@ same section.
 import frappe
 from frappe import _
 
+from budget_mis.api.response_crypto import whitelist
+
 
 def _require_guide_write_permission():
 	if not frappe.has_permission("AI Assistant Guide", "write"):
@@ -24,7 +26,7 @@ def _require_guide_write_permission():
 		)
 
 
-@frappe.whitelist()
+@whitelist()
 def list_pending_guide_suggestions():
 	_require_guide_write_permission()
 	rows = frappe.get_all(
@@ -50,7 +52,7 @@ def list_pending_guide_suggestions():
 	return rows
 
 
-@frappe.whitelist(methods=["POST"])
+@whitelist(methods=["POST"])
 def approve_guide_suggestion(parent: str, row_name: str | int):
 	_require_guide_write_permission()
 	doc = frappe.get_doc("AI Assistant Guide", parent)
@@ -63,7 +65,7 @@ def approve_guide_suggestion(parent: str, row_name: str | int):
 	return {"status": "approved"}
 
 
-@frappe.whitelist(methods=["POST"])
+@whitelist(methods=["POST"])
 def reject_guide_suggestion(parent: str, row_name: str | int):
 	_require_guide_write_permission()
 	doc = frappe.get_doc("AI Assistant Guide", parent)

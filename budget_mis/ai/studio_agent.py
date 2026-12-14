@@ -40,6 +40,7 @@ from budget_mis.ai.flow import (
 	search_records,
 )
 from budget_mis.ai.style import get_style_instructions
+from budget_mis.api.response_crypto import whitelist
 
 AGENT_NAME = "Report Builder"
 GUIDES = ("SKILL", "RULES", "DESIGN", "BUILT_IN_COMPONENTS", "ROUTING")
@@ -243,7 +244,7 @@ def _with_root(blocks: list[dict]) -> list[dict]:
 	]
 
 
-@frappe.whitelist()
+@whitelist()
 def get_group_actuals(
 	by: str = "unit", month: str | None = None, financial_year: str | None = None
 ) -> list[dict]:

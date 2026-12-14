@@ -56,6 +56,7 @@ import openpyxl
 from frappe import _
 from frappe.utils import get_datetime_str, get_fullname, now_datetime
 
+from budget_mis.api.response_crypto import whitelist
 from budget_mis.utils import (
 	get_allowed_cost_centers,
 	get_allowed_location_codes,
@@ -319,7 +320,7 @@ def _existing_finance_budget_keys(valid_rows):
 	return group_keys & existing_keys
 
 
-@frappe.whitelist()
+@whitelist()
 def preview_budget_import(file_url: str):
 	"""Parses and validates only - makes no changes. Returns a summary the
 	frontend shows the user before they confirm."""
@@ -438,7 +439,7 @@ def _send_import_confirmation_email(
 		frappe.log_error("Budget Import Email Failed", frappe.get_traceback())
 
 
-@frappe.whitelist(methods=["POST"])
+@whitelist(methods=["POST"])
 def commit_budget_import(file_url: str):
 	"""Re-parses file_url (never trusts a client-held copy of previously
 	-previewed rows) and writes Finance Budget / Finance Budget Amounts.

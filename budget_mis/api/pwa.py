@@ -15,12 +15,13 @@ from frappe.utils.file_manager import get_file_path
 from PIL import Image
 
 from budget_mis.api.branding import get_branding
+from budget_mis.api.response_crypto import whitelist
 
 PWA_ICON_SIZES = [64, 192, 512]
 
 
 # Reviewed: public by design (manifest/icon are fetched before sign-in); returns only branding.
-@frappe.whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
+@whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
 def get_pwa_manifest():
 	app_name, app_logo = get_branding("Budget MIS")
 	icon_version = _app_logo_cache_key(app_logo)
@@ -71,7 +72,7 @@ def _app_logo_cache_key(app_logo):
 
 
 # Reviewed: public by design (manifest/icon are fetched before sign-in); returns only branding.
-@frappe.whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
+@whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
 def get_pwa_icon(size: str | int | None = "512", maskable: str | int | bool | None = None):
 	"""Resize Website Settings.app_logo into a square PNG at the requested
 	size for the PWA manifest (see get_pwa_manifest) - phones expect

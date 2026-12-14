@@ -110,6 +110,31 @@ def encrypted_response(fn):
 
 
 _V2_METHOD_PREFIX = "/api/v2/method/"
+_MCP_PATH = "/api/v2/mcp"
+# Sentinel: an MCP call whose target method we cannot name. Treated as a direct
+# call to EVERY endpoint (fail closed).
+_ANY_METHOD = "*"
+
+
+def _mcp_target_method(request):
+	"""For a Frappe MCP request (/api/v2/mcp), the whitelisted method its tool call
+	runs. The MCP `call_method` tool replaces form_dict with the tool arguments
+	(no `cmd`) and calls v2.handle_rpc_call itself, so the URL alone never names
+	the method - it is in the JSON-RPC body (params.arguments.method).
+
+	Returns the dotted path, or _ANY_METHOD when the request is MCP but the target
+	cannot be determined (other tools such as call_document_method, malformed
+	bodies): fail closed, so every endpoint applies its checks."""
+	try:
+		payload = request.get_json(silent=True, force=True)
+	except Exception:
+		return _ANY_METHOD
+	params = payload.get("params") if isinstance(payload, dict) else None
+	if not isinstance(params, dict) or params.get("name") != "call_method":
+		return _ANY_METHOD
+	arguments = params.get("arguments")
+	method = arguments.get("method") if isinstance(arguments, dict) else None
+	return method.strip("/") if isinstance(method, str) and method.strip("/") else _ANY_METHOD
 
 
 def _requested_method_path():
@@ -129,8 +154,50 @@ def _requested_method_path():
 	if path.startswith(_V2_METHOD_PREFIX):
 		return path[len(_V2_METHOD_PREFIX) :].strip("/") or None
 
+	if path == _MCP_PATH or path.startswith(_MCP_PATH + "/"):
+		return _mcp_target_method(local.request)
+
 	cmd = (getattr(local, "form_dict", None) or {}).get("cmd")
 	return cmd if isinstance(cmd, str) and cmd else None
+
+
+_ENTRY_ATTR = "_budget_mis_entrypoint"
+
+
+def entrypoint(fn):
+	"""Mark fn as the request's ENTRY POINT: the first budget_mis endpoint entered
+	while serving an HTTP request is, by definition, the method the client asked
+	for - whichever route got it there (v1, v2, Frappe's MCP tool, or any route
+	added later). Everything it then calls internally is not the entry point.
+
+	This is what makes is_direct_http_call fail closed: it no longer has to
+	guess the target from the URL or body, so an unknown route cannot make an
+	endpoint believe it was called internally. Applied by guest_api and by this
+	module's whitelist(); use those, not this, on new endpoints."""
+
+	@functools.wraps(fn)
+	def wrapper(*args, **kwargs):
+		local = frappe.local
+		if getattr(local, "request", None) is None or getattr(local, _ENTRY_ATTR, None) is not None:
+			return fn(*args, **kwargs)
+		setattr(local, _ENTRY_ATTR, inspect.unwrap(fn))
+		try:
+			return fn(*args, **kwargs)
+		finally:
+			setattr(local, _ENTRY_ATTR, None)
+
+	return wrapper
+
+
+def whitelist(*args, **kwargs):
+	"""frappe.whitelist plus entrypoint(). Use for every budget_mis endpoint."""
+	if len(args) == 1 and callable(args[0]) and not kwargs:
+		return frappe.whitelist()(entrypoint(args[0]))
+
+	def decorate(fn):
+		return frappe.whitelist(*args, **kwargs)(entrypoint(fn))
+
+	return decorate
 
 
 def is_direct_http_call(fn):
@@ -143,9 +210,21 @@ def is_direct_http_call(fn):
 	recognised as a call to fn. Decorator wrappers are unwrapped on both
 	sides. Anything that is not an HTTP method request returns False.
 	"""
+	local = getattr(frappe, "local", None)
+	if not local or getattr(local, "request", None) is None:
+		return False
+	entry = getattr(local, _ENTRY_ATTR, None)
+	if entry is not None:
+		# Authoritative: the first endpoint entered in this request.
+		return inspect.unwrap(entry) is inspect.unwrap(fn)
+
+	# No entry point recorded (fn reached outside any budget_mis endpoint, e.g. unit
+	# tests): fall back to resolving the requested path.
 	cmd = _requested_method_path()
 	if not cmd:
 		return False
+	if cmd == _ANY_METHOD:
+		return True
 
 	try:
 		cmd = frappe.override_whitelisted_method(cmd)

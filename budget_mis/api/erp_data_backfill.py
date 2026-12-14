@@ -2,6 +2,7 @@ import frappe
 
 from budget_mis.api.erp_actuals import _get_actuals_from_erp_month_wise_raw, fetch_trial_balance_from_erp_raw
 from budget_mis.api.erp_data import _encode_response
+from budget_mis.api.response_crypto import whitelist
 from budget_mis.master.doctype.erp_actuals_call_log.erp_actuals_call_log import log_call
 
 # ANY real PeopleSoft fetch through this module (scheduled sync, one-time
@@ -238,7 +239,7 @@ def refresh_period(fiscal_year, accounting_period, data_type, description=None, 
 # exact TimestampMismatchError collision + concurrent-PeopleSoft-query risk
 # already seen once. A caller who can't get the lock gets a clear, honest
 # "busy, try again shortly" error rather than silently queuing or racing.
-@frappe.whitelist(methods=["POST"])
+@whitelist(methods=["POST"])
 def sync_now(fiscal_year: str | int | None, accounting_period: str | int | None, data_type: str | None):
 	if "System Manager" not in frappe.get_roles():
 		frappe.throw(
