@@ -8,6 +8,9 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
+from budget_mis.api.response_crypto import whitelist
+from budget_mis.utils import require_system_manager_on_direct_call
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # SHARED STYLE CONSTANTS  — colours match JS CSS variables exactly
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -86,7 +89,24 @@ def _neutralize_foreign_formulas(wb):
 					cell.data_type = "s"
 
 
-def _wb_to_b64(wb):
+def _stamp_provenance(wb, server_computed=False):
+	"""These exports render figures the BROWSER sent back (the table on screen), not
+	figures recomputed here, so a file only proves what its sender supplied. Say so
+	in the file, with who exported it and when, so it is never mistaken for an
+	independently produced report."""
+	wb.properties.creator = frappe.session.user
+	source = (
+		"figures computed by the server for this user's units"
+		if server_computed
+		else "figures supplied by the browser; not independently verified by the server"
+	)
+	note = f"Exported by {frappe.session.user} on {frappe.utils.now_datetime():%Y-%m-%d %H:%M} from {source}."
+	for ws in wb.worksheets:
+		ws.cell(ws.max_row + 2, 1, note).font = Font(italic=True, size=9, color="808080")
+
+
+def _wb_to_b64(wb, server_computed=False):
+	_stamp_provenance(wb, server_computed)
 	_neutralize_foreign_formulas(wb)
 	buf = io.BytesIO()
 	wb.save(buf)
@@ -1622,7 +1642,7 @@ def _sheet_be(wb, be_data, fy, plan_label, est_label, org="Azim Premji Foundatio
 
 
 # Renders the Foundation Consolidated "PPT"/metrics tab as a single-sheet Excel workbook from CLIENT-SUPPLIED ppt_rows/prev_ppt_rows JSON (already computed and displayed in the Vue page) rather than recomputing the figures server-side - the export always matches exactly what's on screen, but also means this endpoint trusts whatever JSON the browser sends rather than being its own source of truth.
-@frappe.whitelist()
+@whitelist()
 def export_ppt(
 	financial_year: str | int | None,
 	ppt_rows: str | list | dict | None,
@@ -1632,6 +1652,8 @@ def export_ppt(
 	prev_budget_label: str | None,
 	prev_est_label: str | None,
 ):
+	# Foundation Consolidated is System Manager only; the nav restriction alone is not a check.
+	require_system_manager_on_direct_call(export_ppt)
 	fy = financial_year or "2025-26"
 	wb = Workbook()
 	wb.remove(wb.active)
@@ -1650,8 +1672,10 @@ def export_ppt(
 
 
 # Same client-supplied-JSON export pattern as export_ppt above, for the "Summary INR" tab - no server-side recomputation, just renders summary_data (whatever the Vue page already fetched/displayed) into an Excel sheet via _sheet_summary_inr.
-@frappe.whitelist()
+@whitelist()
 def export_summary_inr(financial_year: str | int | None, summary_data: str | list | dict | None):
+	# Foundation Consolidated is System Manager only; the nav restriction alone is not a check.
+	require_system_manager_on_direct_call(export_summary_inr)
 	fy = financial_year or "2025-26"
 	wb = Workbook()
 	wb.remove(wb.active)
@@ -1660,8 +1684,10 @@ def export_summary_inr(financial_year: str | int | None, summary_data: str | lis
 
 
 # Same client-supplied-JSON export pattern, for the Headcount tab - headcount_data is the raw payload the frontend already holds (e.g. from get_headcount_with_plan_data), rendered as-is via _sheet_headcount.
-@frappe.whitelist()
+@whitelist()
 def export_headcount(financial_year: str | int | None, headcount_data: str | list | dict | None):
+	# Foundation Consolidated is System Manager only; the nav restriction alone is not a check.
+	require_system_manager_on_direct_call(export_headcount)
 	fy = financial_year or "2025-26"
 	raw = json.loads(headcount_data)
 	wb = Workbook()
@@ -1671,8 +1697,10 @@ def export_headcount(financial_year: str | int | None, headcount_data: str | lis
 
 
 # Same client-supplied-JSON export pattern, for the "Annual Budget Consolidated" tab - renders annual_data as-is via _sheet_annual.
-@frappe.whitelist()
+@whitelist()
 def export_annual(financial_year: str | int | None, annual_data: str | list | dict | None):
+	# Foundation Consolidated is System Manager only; the nav restriction alone is not a check.
+	require_system_manager_on_direct_call(export_annual)
 	fy = financial_year or "2025-26"
 	wb = Workbook()
 	wb.remove(wb.active)
@@ -1681,8 +1709,10 @@ def export_annual(financial_year: str | int | None, annual_data: str | list | di
 
 
 # Same client-supplied-JSON export pattern, for the Estimate Consolidated tab - renders estimate_data as-is via _sheet_estimate.
-@frappe.whitelist()
+@whitelist()
 def export_estimate(financial_year: str | int | None, estimate_data: str | list | dict | None):
+	# Foundation Consolidated is System Manager only; the nav restriction alone is not a check.
+	require_system_manager_on_direct_call(export_estimate)
 	fy = financial_year or "2025-26"
 	wb = Workbook()
 	wb.remove(wb.active)
@@ -1691,8 +1721,10 @@ def export_estimate(financial_year: str | int | None, estimate_data: str | list 
 
 
 # Same client-supplied-JSON export pattern, for the Budget-and-Estimate tab - _fy_labels derives the current/estimate-year display labels server-side (the one piece NOT taken from the client payload) before rendering be_data via _sheet_be.
-@frappe.whitelist()
+@whitelist()
 def export_budget_estimate(financial_year: str | int | None, be_data: str | list | dict | None):
+	# Foundation Consolidated is System Manager only; the nav restriction alone is not a check.
+	require_system_manager_on_direct_call(export_budget_estimate)
 	fy = financial_year or "2025-26"
 	labels = _fy_labels(fy)
 	wb = Workbook()
@@ -1849,19 +1881,46 @@ def _sheet_budget_vs_actual(wb, heads, fy, month):
 
 
 # Same client-supplied-JSON export pattern as the other export_* endpoints, but for the Budget vs Actual page specifically - heads_data is expected to be the exact get_combined_actuals-shaped tree that page already rendered (see _sheet_budget_vs_actual's own docstring for the field mapping), not independently fetched/recomputed here.
-@frappe.whitelist()
+@whitelist()
 def export_budget_vs_actual(
-	financial_year: str | int | None, month: str | int | None, heads_data: str | list | dict | None
+	financial_year: str | int | None,
+	month: str | int | None,
+	unit: str | list | dict | None = None,
+	cost_center: str | list | dict | None = None,
+	location_code: str | list | dict | None = None,
+	erp_loc_value: str | list | dict | None = None,
+	erp_cost_center_value: str | list | dict | None = None,
+	theme_names: str | list | dict | None = None,
+	heads_data: str | list | dict | None = None,  # ignored: old cached clients still send it
 ):
+	# Recomputed HERE from the same filters the page used, scoped to the caller's
+	# units exactly like the page - never from figures the browser sends back, so a
+	# user cannot export numbers the server did not produce.
+	from budget_mis.api.budget_vs_actual import _combined_actuals_report
+
 	fy = financial_year or "2025-26"
+	heads = _combined_actuals_report(
+		fy,
+		month or "March",
+		unit,
+		cost_center,
+		location_code,
+		erp_loc_value,
+		erp_cost_center_value,
+		theme_names,
+		scope=True,
+	)
 	wb = Workbook()
 	wb.remove(wb.active)
-	_sheet_budget_vs_actual(wb, json.loads(heads_data), fy, month or "March")
-	return {"filename": f"Budget_vs_Actual_{fy}_{month or 'March'}.xlsx", "data": _wb_to_b64(wb)}
+	_sheet_budget_vs_actual(wb, heads, fy, month or "March")
+	return {
+		"filename": f"Budget_vs_Actual_{fy}_{month or 'March'}.xlsx",
+		"data": _wb_to_b64(wb, server_computed=True),
+	}
 
 
 # Combines every Foundation Consolidated tab's own export_* sheet-builder (_sheet_ppt/_sheet_summary_inr/_sheet_headcount/_sheet_annual/_sheet_estimate/_sheet_be) into ONE multi-sheet workbook - same client-supplied-JSON-per-tab pattern as the individual export_* endpoints above, just all six payloads in a single request/response instead of six separate downloads.
-@frappe.whitelist()
+@whitelist()
 def export_all(
 	financial_year: str | int | None,
 	ppt_rows: str | list | dict | None,
@@ -1876,6 +1935,8 @@ def export_all(
 	estimate_data: str | list | dict | None,
 	be_data: str | list | dict | None,
 ):
+	# Foundation Consolidated is System Manager only; the nav restriction alone is not a check.
+	require_system_manager_on_direct_call(export_all)
 	fy = financial_year or "2025-26"
 	labels = _fy_labels(fy)
 	wb = Workbook()
