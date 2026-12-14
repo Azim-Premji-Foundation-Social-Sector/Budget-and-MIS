@@ -21,7 +21,7 @@ export default defineConfig({
 		VitePWA({
 			// No manifest generated here - the actual <link rel="manifest"> in
 			// index.html points at budget_mis.api.pwa.get_pwa_manifest, which
-			// builds it live from Master Settings.app_title/app_logo (see
+			// builds it live from Website Settings.app_name/app_logo (see
 			// src/App.vue and api/pwa.py) so branding changes don't need a
 			// rebuild. This plugin's only job is the offline app-shell service
 			// worker below.
