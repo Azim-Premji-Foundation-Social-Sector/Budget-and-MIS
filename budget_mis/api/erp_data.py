@@ -5,6 +5,7 @@ import json
 import frappe
 from frappe.utils.password import decrypt, encrypt
 
+
 # Storage encoding for ERP Data.response_json: gzip-compress the raw JSON
 # response (shrinks a ~6MB period down to ~0.3MB, comfortably under MySQL's
 # max_allowed_packet - a real limit hit during an earlier version of this
