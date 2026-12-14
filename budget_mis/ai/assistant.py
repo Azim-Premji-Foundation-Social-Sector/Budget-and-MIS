@@ -13,6 +13,7 @@ from frappe import _
 
 from budget_mis.ai.style import get_style_instructions
 from budget_mis.ai.tools import TOOL_FUNCTIONS, TOOL_SCHEMAS
+from budget_mis.api.response_crypto import whitelist
 
 MAX_TOOL_ITERATIONS = 6
 MAX_HISTORY_MESSAGES = 20
@@ -178,7 +179,7 @@ def flow_agent_name():
 	return " ".join(name.replace("/", " ").split())[:60] or FLOW_AGENT_FALLBACK_NAME
 
 
-@frappe.whitelist()
+@whitelist()
 def get_assistant_config():
 	"""Cheap, safe-for-every-user check: is the assistant on, and what's it
 	called. Never includes the base URL, model, or key."""
@@ -381,7 +382,7 @@ def _execute_tool_call(tool_call):
 		return {"error": "Something went wrong completing that action."}
 
 
-@frappe.whitelist()
+@whitelist()
 def test_connection(base_url: str | None = None, model: str | None = None, api_key: str | None = None):
 	"""Admin-only "Test Connection" button on Master Settings. Tests the
 	values currently in the form (not yet saved) so an admin can check
@@ -432,7 +433,7 @@ def test_connection(base_url: str | None = None, model: str | None = None, api_k
 		return {"ok": False, "message": _("Unexpected error: {0}").format(str(e))}
 
 
-@frappe.whitelist(methods=["POST"])
+@whitelist(methods=["POST"])
 def send_message(messages: str | list | dict | None, message: str | None):
 	"""messages: prior conversation as a JSON list of {role, content} dicts
 	(frontend-owned, no server-side session). message: the new user text.

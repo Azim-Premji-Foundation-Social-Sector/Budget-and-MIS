@@ -8,6 +8,7 @@ import frappe
 from frappe import _
 
 from budget_mis.api.icons import valid_icon as _valid_icon
+from budget_mis.api.response_crypto import whitelist
 
 
 def _doctype_icon(doctype_name):
@@ -88,7 +89,7 @@ def _direct_payload(module_doc, user_roles, user=None):
 	return None
 
 
-@frappe.whitelist()
+@whitelist()
 def get_app_modules():
 	"""Return the Vue app's navigation modules (from the App Module Setting
 	doctype), filtered to those enabled and visible to the current user's

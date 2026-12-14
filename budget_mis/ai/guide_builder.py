@@ -12,6 +12,7 @@ guide section untouched.
 import frappe
 
 from budget_mis.ai.tools import ALLOWED_DOCTYPES
+from budget_mis.api.response_crypto import whitelist
 
 STRUCTURE_SECTION_TITLE = "App Data Structure (auto-generated)"
 # Sorts after hand-written behavioral sections (which should use lower
@@ -201,7 +202,7 @@ def regenerate_structure_guide():
 	return [p.point for p in doc.points]
 
 
-@frappe.whitelist()
+@whitelist()
 def regenerate_ai_guide_structure():
 	"""Admin-triggered regeneration, callable from Desk/console/a future
 	Settings button - kept separate from the plain function so it can carry
@@ -244,7 +245,7 @@ def seed_api_and_caching_guide():
 	return [p.point for p in doc.points]
 
 
-@frappe.whitelist()
+@whitelist()
 def regenerate_ai_guide_api_and_caching():
 	"""Admin-triggered (re)seed of the hand-written API/caching guide
 	section - same permission gate as regenerate_ai_guide_structure."""
@@ -285,7 +286,7 @@ def seed_self_improvement_guide():
 	return [p.point for p in doc.points]
 
 
-@frappe.whitelist()
+@whitelist()
 def regenerate_ai_guide_self_improvement():
 	"""Admin-triggered (re)seed of the propose_guide_point usage guide
 	section - same permission gate as the other regenerate_* functions."""

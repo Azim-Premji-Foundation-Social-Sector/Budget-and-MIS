@@ -4,6 +4,7 @@ import frappe
 
 from budget_mis.api.response_crypto import (
 	encrypted_response_if_direct_call,
+	entrypoint,
 	is_direct_http_call,
 	require_login,
 )
@@ -32,7 +33,7 @@ def guest_api(func=None, *, methods=None):
 		kw = {"allow_guest": True}
 		if methods:
 			kw["methods"] = methods
-		return frappe.whitelist(**kw)(encrypted_response_if_direct_call(wrapper))
+		return frappe.whitelist(**kw)(entrypoint(encrypted_response_if_direct_call(wrapper)))
 
 	if func is None:
 		return decorate

@@ -9,8 +9,10 @@ import frappe
 import requests
 from frappe.utils import flt
 
+from budget_mis.api.response_crypto import whitelist
 
-@frappe.whitelist()
+
+@whitelist()
 def export_monthly_mis(
 	financial_year: str | int | None,
 	month: str | int | None,
