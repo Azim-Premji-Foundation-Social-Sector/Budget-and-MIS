@@ -950,6 +950,10 @@ function onDocClick() {
 	white-space: nowrap;
 	overflow: hidden;
 }
+/* labels only (no counts): centre them in every card */
+.ex-num .nb {
+	align-items: center;
+}
 .ex-num .nb:disabled {
 	cursor: default;
 	opacity: 0.5;
