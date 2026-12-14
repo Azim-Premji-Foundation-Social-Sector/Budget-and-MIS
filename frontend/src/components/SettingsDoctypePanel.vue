@@ -58,7 +58,7 @@ function isWideField(field) {
 // Groups the doctype's own field_order into sections by each Section
 // Break's label, mirroring how Desk itself lays the form out - so this
 // generic panel doesn't flatten a doctype's structure (e.g. Master
-// Settings' Branding / Financial Year / AI Assistant
+// Settings' Branding / Financial Year / Help & Support / AI Assistant
 // groupings) into one undifferentiated wall of fields.
 const sections = computed(() => {
   const allFields = metaResource.data?.fields || []
