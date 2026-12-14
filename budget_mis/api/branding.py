@@ -37,7 +37,6 @@ def get_app_config():
 	from get_app_branding so a guest can never reach this."""
 	settings = frappe.get_single("Master Settings")
 	return {
-		"helpdesk_url": settings.helpdesk_url or None,
 		# Only System Manager (the doctype's one write role) can actually
 		# save Master Settings - frappe.has_permission is the real,
 		# per-user check (unlike the doctype meta's permissions array,

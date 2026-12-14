@@ -11,8 +11,6 @@
   "app_logo",
   "fincial_year_details_section",
   "current_financial_year",
-  "section_break_help",
-  "helpdesk_url",
   "section_break_ai",
   "ai_assistant_enabled",
   "ai_bot_name",
@@ -56,17 +54,6 @@
    "fieldtype": "Link",
    "label": "Current Fincial Year",
    "options": "Financial Year List"
-  },
-  {
-   "fieldname": "section_break_help",
-   "fieldtype": "Section Break",
-   "label": "Help & Support"
-  },
-  {
-   "description": "Shown as a 'Help & Support' link in the app sidebar. Leave blank to hide it.",
-   "fieldname": "helpdesk_url",
-   "fieldtype": "Data",
-   "label": "Helpdesk URL"
   },
   {
    "fieldname": "section_break_ai",
