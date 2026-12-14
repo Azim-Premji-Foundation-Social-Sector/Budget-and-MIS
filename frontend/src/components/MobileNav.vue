@@ -172,25 +172,11 @@
 							{{ userName }}
 						</p>
 						<p
-							v-if="showEmail"
+							v-if="session.user"
 							class="max-w-full truncate text-xs text-gray-500 dark:text-gray-400"
 						>
 							{{ session.user }}
 						</p>
-						<span
-							class="mt-2 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium"
-							:class="
-								isAdmin
-									? 'bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
-									: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'
-							"
-						>
-							<LucideIcon
-								:name="isAdmin ? 'shield-check' : 'user'"
-								class="h-3 w-3"
-							/>
-							{{ isAdmin ? "Administrator access" : "Finance user" }}
-						</span>
 					</div>
 
 					<!-- Grouped lists -->
