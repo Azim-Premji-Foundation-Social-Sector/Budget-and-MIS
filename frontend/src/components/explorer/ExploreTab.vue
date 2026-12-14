@@ -578,12 +578,9 @@ const counts = computed(() =>
 	Object.fromEntries(FACET_KEYS.map((k) => [k, distinctCount(current.value, k)]))
 );
 const anyChosen = computed(() => FACET_KEYS.some((k) => st.value.sel[k].size));
-// The page opens on Operating Units, even for someone who can see only one.
-const level = computed(() =>
-	!st.value.by && !anyChosen.value && counts.value.ou
-		? "ou"
-		: pickLevel(counts.value, levels.value, st.value.by)
-);
+// The page opens on Operating Units; someone who can see only one starts on
+// Sub Operating Units (the first level with more than one).
+const level = computed(() => pickLevel(counts.value, levels.value, st.value.by));
 const next = computed(() => {
 	const lv = levels.value;
 	const i = lv.indexOf(level.value);
