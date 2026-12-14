@@ -72,6 +72,8 @@ def refresh_erp_data():
 				period_key = f"{entry['fiscal_year']}-{entry['accounting_period']:02d}-{data_type}"
 				last_fetched_at = frappe.db.get_value("ERP Data", period_key, "last_fetched_at")
 				if not last_fetched_at or (now - last_fetched_at).total_seconds() >= max_age_sec:
-					refresh_period(entry["fiscal_year"], entry["accounting_period"], data_type, entry["description"])
+					refresh_period(
+						entry["fiscal_year"], entry["accounting_period"], data_type, entry["description"]
+					)
 	finally:
 		frappe.cache().delete(_SYNC_LOCK_KEY)

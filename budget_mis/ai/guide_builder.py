@@ -39,9 +39,17 @@ SKIP_FIELDTYPES = {"Section Break", "Column Break", "Tab Break", "HTML", "Headin
 # permission or behavior distinction (ALLOWED_DOCTYPES/get_allowed_units
 # remain the actual enforcement).
 MASTER_DOCTYPES = {
-	"Cost Center", "Unit", "State", "Location Code", "GL code",
-	"Financial Year List", "Months List", "Expenses", "Import Templates",
-	"Grant Division Details", "Finance user access",
+	"Cost Center",
+	"Unit",
+	"State",
+	"Location Code",
+	"GL code",
+	"Financial Year List",
+	"Months List",
+	"Expenses",
+	"Import Templates",
+	"Grant Division Details",
+	"Finance user access",
 }
 BUDGET_DOCTYPES = {"Finance Budget", "Monthly Adjustment", "Headcount"}
 
@@ -181,13 +189,15 @@ def regenerate_structure_guide():
 		doc = frappe.get_doc("AI Assistant Guide", STRUCTURE_SECTION_TITLE)
 		doc.set("points", [])
 	else:
-		doc = frappe.get_doc({
-			"doctype": "AI Assistant Guide",
-			"title": STRUCTURE_SECTION_TITLE,
-			"is_active": 1,
-			"sort_order": STRUCTURE_SECTION_SORT_ORDER,
-			"points": [],
-		})
+		doc = frappe.get_doc(
+			{
+				"doctype": "AI Assistant Guide",
+				"title": STRUCTURE_SECTION_TITLE,
+				"is_active": 1,
+				"sort_order": STRUCTURE_SECTION_SORT_ORDER,
+				"points": [],
+			}
+		)
 
 	for i, point in enumerate(points):
 		doc.append("points", {"point": point, "is_active": 1, "sort_order": i})
@@ -224,13 +234,15 @@ def seed_api_and_caching_guide():
 		doc = frappe.get_doc("AI Assistant Guide", API_AND_CACHING_SECTION_TITLE)
 		doc.set("points", [])
 	else:
-		doc = frappe.get_doc({
-			"doctype": "AI Assistant Guide",
-			"title": API_AND_CACHING_SECTION_TITLE,
-			"is_active": 1,
-			"sort_order": API_AND_CACHING_SECTION_SORT_ORDER,
-			"points": [],
-		})
+		doc = frappe.get_doc(
+			{
+				"doctype": "AI Assistant Guide",
+				"title": API_AND_CACHING_SECTION_TITLE,
+				"is_active": 1,
+				"sort_order": API_AND_CACHING_SECTION_SORT_ORDER,
+				"points": [],
+			}
+		)
 
 	for i, point in enumerate(points):
 		doc.append("points", {"point": point, "is_active": 1, "sort_order": i})
@@ -265,13 +277,15 @@ def seed_self_improvement_guide():
 		doc = frappe.get_doc("AI Assistant Guide", SELF_IMPROVEMENT_SECTION_TITLE)
 		doc.set("points", [])
 	else:
-		doc = frappe.get_doc({
-			"doctype": "AI Assistant Guide",
-			"title": SELF_IMPROVEMENT_SECTION_TITLE,
-			"is_active": 1,
-			"sort_order": SELF_IMPROVEMENT_SECTION_SORT_ORDER,
-			"points": [],
-		})
+		doc = frappe.get_doc(
+			{
+				"doctype": "AI Assistant Guide",
+				"title": SELF_IMPROVEMENT_SECTION_TITLE,
+				"is_active": 1,
+				"sort_order": SELF_IMPROVEMENT_SECTION_SORT_ORDER,
+				"points": [],
+			}
+		)
 
 	for i, point in enumerate(points):
 		doc.append("points", {"point": point, "is_active": 1, "sort_order": i})

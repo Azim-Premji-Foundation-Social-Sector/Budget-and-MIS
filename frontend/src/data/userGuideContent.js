@@ -1077,9 +1077,7 @@ export const GUIDE_SECTIONS = [
       <h3>Closing a ticket</h3>
       <p>When your issue is sorted, close the ticket yourself so the team knows nothing more is needed.</p>
       <ul>
-        <li>${icon(
-			"list"
-		)}<strong>1.</strong> Open the ticket from <strong>Tickets</strong>.</li>
+        <li>${icon("list")}<strong>1.</strong> Open the ticket from <strong>Tickets</strong>.</li>
         <li>${icon(
 			"mouse-pointer-click"
 		)}<strong>2.</strong> Click <strong>Close</strong> at the top right of the ticket (the dark button next to the ticket title).</li>

@@ -80,7 +80,8 @@ def _direct_payload(module_doc, user_roles, user=None):
 		return {
 			"type": "DocType",
 			"doctype_name": module_doc.direct_doctype_name,
-			"route": module_doc.direct_route or frappe.scrub(module_doc.direct_doctype_name).replace("_", "-"),
+			"route": module_doc.direct_route
+			or frappe.scrub(module_doc.direct_doctype_name).replace("_", "-"),
 		}
 	if module_doc.direct_item_type == "URL":
 		if not module_doc.direct_url:
@@ -114,13 +115,15 @@ def get_app_modules():
 			direct = _direct_payload(module_doc, user_roles, user=frappe.session.user)
 			if not direct:
 				continue
-			modules.append({
-				"name": module_doc.name,
-				"label": module_doc.label,
-				"icon": module_icon or "file-text",
-				"is_sidebar_module": False,
-				"direct": direct,
-			})
+			modules.append(
+				{
+					"name": module_doc.name,
+					"label": module_doc.label,
+					"icon": module_icon or "file-text",
+					"is_sidebar_module": False,
+					"direct": direct,
+				}
+			)
 			continue
 
 		doctypes = []
@@ -128,25 +131,34 @@ def get_app_modules():
 			if item.item_type == "SPA Page":
 				if not item.page_route:
 					continue
-				doctypes.append({
-					"page_route": item.page_route,
-					"label": item.label or item.page_route,
-					"icon": _valid_icon(item.icon) or module_icon or "file-text",
-				})
+				doctypes.append(
+					{
+						"page_route": item.page_route,
+						"label": item.label or item.page_route,
+						"icon": _valid_icon(item.icon) or module_icon or "file-text",
+					}
+				)
 			elif item.doctype_name:
-				doctypes.append({
-					"doctype_name": item.doctype_name,
-					"label": item.label or item.doctype_name,
-					"icon": _valid_icon(item.icon) or _doctype_icon(item.doctype_name) or module_icon or "file-text",
-					"route": item.route or frappe.scrub(item.doctype_name).replace("_", "-"),
-				})
+				doctypes.append(
+					{
+						"doctype_name": item.doctype_name,
+						"label": item.label or item.doctype_name,
+						"icon": _valid_icon(item.icon)
+						or _doctype_icon(item.doctype_name)
+						or module_icon
+						or "file-text",
+						"route": item.route or frappe.scrub(item.doctype_name).replace("_", "-"),
+					}
+				)
 		if not doctypes:
 			continue
-		modules.append({
-			"name": module_doc.name,
-			"label": module_doc.label,
-			"icon": module_icon or "file-text",
-			"is_sidebar_module": True,
-			"doctypes": doctypes,
-		})
+		modules.append(
+			{
+				"name": module_doc.name,
+				"label": module_doc.label,
+				"icon": module_icon or "file-text",
+				"is_sidebar_module": True,
+				"doctypes": doctypes,
+			}
+		)
 	return modules
