@@ -29,6 +29,7 @@ from frappe.flow import Agent, ToolContext, tool
 
 from budget_mis.ai import tools as budi
 from budget_mis.ai.assistant import FLOW_AGENT_FALLBACK_NAME, flow_agent_name
+from budget_mis.ai.style import get_style_instructions
 from budget_mis.api.financial_year import current_financial_year
 
 _AMOUNT_WORDS = ("budget", "actual", "total", "amount", "spent", "remaining", "variance")
@@ -669,7 +670,10 @@ Answer format
 
 
 def _instructions(name: str) -> str:
-	return INSTRUCTIONS.replace("__NAME__", name)
+	"""The code-owned rules plus the shared writing style (Master Settings > Writing Style
+	Instructions). Flow reads these on migrate, so a style edit in Desk reaches this agent
+	at the next `bench migrate`."""
+	return INSTRUCTIONS.replace("__NAME__", name) + "\n\n" + get_style_instructions()
 
 
 def agents() -> list[Agent]:
