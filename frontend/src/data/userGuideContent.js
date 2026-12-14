@@ -56,12 +56,21 @@ import aiAssistantTopBarImage from "@/assets/user-guide/ai-assistant-top-bar.png
 import aiAssistantEmptyImage from "@/assets/user-guide/ai-assistant-empty.png";
 import aiAssistantConversationImage from "@/assets/user-guide/ai-assistant-conversation.png";
 import topBarBreadcrumbsImage from "@/assets/user-guide/top-bar-breadcrumbs.png";
-import accountMenuImage from "@/assets/user-guide/account-menu.png";
+import homePageImage from "@/assets/user-guide/home-page.png";
+import homePeriodImage from "@/assets/user-guide/home-period.png";
+import homeFigureBreakdownImage from "@/assets/user-guide/home-figure-breakdown.png";
+import homeRecordImage from "@/assets/user-guide/home-record.png";
+import menuPanelImage from "@/assets/user-guide/menu-panel.png";
 import combinationReconciliationResultImage from "@/assets/user-guide/combination-reconciliation-result.png";
 import trialBalanceMainImage from "@/assets/user-guide/trial-balance-main.png";
 import trialBalanceDrilldownImage from "@/assets/user-guide/trial-balance-drilldown.png";
 import trialBalanceAdjustmentsImage from "@/assets/user-guide/trial-balance-adjustments.png";
 import helpdeskNewTicketImage from "@/assets/user-guide/helpdesk-new-ticket.png";
+import helpdeskCloseTicketImage from "@/assets/user-guide/helpdesk-close-ticket.png";
+import helpdeskTicketReplyImage from "@/assets/user-guide/helpdesk-ticket-reply.png";
+import helpdeskTicketViewImage from "@/assets/user-guide/helpdesk-ticket-view.png";
+import helpdeskLoginImage from "@/assets/user-guide/helpdesk-login.png";
+import helpdeskTeamImage from "@/assets/user-guide/helpdesk-team.png";
 import helpdeskProjectImage from "@/assets/user-guide/helpdesk-project.png";
 import helpdeskPriorityImage from "@/assets/user-guide/helpdesk-priority.png";
 import helpdeskCategoriesImage from "@/assets/user-guide/helpdesk-categories.png";
@@ -226,12 +235,13 @@ export const GUIDE_SECTIONS = [
 		title: "Home",
 		icon: "house",
 		summary: "Budget and actuals, from four points of view.",
-		// No screenshot until one of the new Home page is taken on real data.
 		// The module list below is built from the viewer's own real, role-
 		// scoped module set (myModules in sectionContext, sourced from
 		// get_app_modules - the same data the Modules menu renders).
 		html: ({ myModules }) => `
       <p>The Home page is the landing screen after you sign in: the budget and actuals you're allowed to see, for the financial year and period you choose, from four points of view. You only see the units your access covers.</p>
+
+      <img src="${homePageImage}" alt="The Home page: search, financial year and Full numbers at the top, the row of cards, the three figures, and the Operating Units table with a Total row" class="guide-inline-image" />
 
       <h3>Year and period</h3>
       <ul>
@@ -242,6 +252,8 @@ export const GUIDE_SECTIONS = [
 			"toggle-left"
 		)}<strong>Full numbers</strong> shows amounts in full rupees instead of crores (Cr).</li>
       </ul>
+
+      <img src="${homePeriodImage}" alt="The period box open from the Months card: YTD, Apr to Dec, and a Done button" class="guide-inline-image guide-inline-image-narrow" />
 
       <h3>The cards</h3>
       <p>One row of cards names Months, Operating Units, Sub Operating Units, States, Locations and Heads (expense heads). Click a name to list that level below, or <strong>Filter</strong> to choose values. <strong>Clear all filters</strong> sits at the end of the row. The search box finds any operating unit, location or expense. States are the ones Monthly MIS uses (its Education and Livelihoods state tables); central work, Core School and anything else not tied to one state is under <strong>Non State based</strong>. Sub Operating Units are Monthly MIS's break-up tables (District Institutes, Azim Premji Schools, each University campus, the Health areas of work, Enablers, Livelihoods); work outside them shows under its Operating Unit.</p>
@@ -256,6 +268,8 @@ export const GUIDE_SECTIONS = [
 		)}Click a row to open its record: a large popup with everything about it - its figures, a breakdown you choose with <strong>Break down by</strong> (operating unit, sub operating unit, state, head, sub head, type of expense, month, location or cost center), month by month and the GL codes behind its actuals (actuals only - budgets are set per type of expense, so a GL code shows "—" for budget). Its breakdown starts on the first option; click a row in it once more to open that row's record on the final level, type of expense, where the drill stops. <strong>✕</strong> (or <strong>Esc</strong>) closes it; if you came from a figure's breakdown, <strong>‹ Back</strong> returns to it.</li>
       </ul>
 
+      <img src="${homeRecordImage}" alt="A record opened from a table row: its three figures, a Heads breakdown with a Break down by choice, and month by month below" class="guide-inline-image" />
+
       <h3>Figures</h3>
       <ul>
         <li>${icon(
@@ -263,34 +277,29 @@ export const GUIDE_SECTIONS = [
 		)}Three figures sit above the table: the full year's budget with how much of it is used so far, the budget for the period chosen, and the actual with how much of that budget it uses. Click a figure to break it down; <strong>Break down by</strong> picks operating unit, sub operating unit, state, location, cost center, head, sub head, type of expense or month.</li>
       </ul>
       <p>Figures are shown as they are, without colours for good or bad. Back in your browser steps back through your choices, and the link can be shared.</p>
+      <img src="${homeFigureBreakdownImage}" alt="The Full-year budget figure opened: Break down by choices, and a table by operating unit with budget, spent so far and % used" class="guide-inline-image" />
 
       <h3>Your modules</h3>
-      <p>Every other page is in the <strong>Modules</strong> menu in the top bar (on a phone, in the bottom bar), grouped as Reports, Budget Planning, Administration and Help. A section only appears if you have something in it. These are the modules your own account sees:</p>
+      <p>Every other page is in the <strong>menu</strong> at the right end of the top bar (the three-line button; on a phone, the <strong>Modules</strong> button in the bottom bar), grouped as Reports, Budget Planning, Administration and Help. A section only appears if you have something in it. These are the modules your own account sees:</p>
       <ul>
         ${myModules.map((m) => `<li>${icon(m.icon || "file-text")}${m.label}</li>`).join("")}
       </ul>
-      <p>Most open a report or page; <strong>Settings &amp; Master Data</strong> opens a sidebar of related records. Clicking the app's logo or name in the top-left corner, from anywhere, brings you back to Home.</p>
+      <p>Most open a report or page; <strong>Settings &amp; Master Data</strong> opens a sidebar of related records. The menu lists <strong>Dashboard</strong> (the Home page) first, and the page you are on is marked with a blue bar and fill. Clicking the app's logo or name in the top-left corner, from anywhere, also brings you back to Home.</p>
 
       <h3>The top bar</h3>
       <p>The bar across the top of every page has the same controls in the same place, so you never lose track of them while moving deeper into a report.</p>
       <ul>
         <li>${icon(
-			"layout-grid"
-		)}<strong>Modules</strong> lists every page you have, grouped by section.</li>
-        <li>${icon(
 			"search"
 		)}<strong>Search</strong> (magnifying glass, or <strong>Ctrl+K</strong> / <strong>Cmd+K</strong>) opens a search box to jump to any page or record type by name.</li>
-        <li>${icon(
-			"sun"
-		)}<strong>Light/dark mode</strong> switches the whole app's colour theme instantly.</li>
         <li>${icon(
 			"sparkles"
 		)}<strong>Budi</strong>, the AI assistant, if you have access to it - see the next section.</li>
         <li>${icon(
-			"circle-user"
-		)}Your <strong>picture and first name</strong> (with a small ▾ arrow) open the account menu. It starts with your picture, name, email and your access (<strong>Administrator access</strong> or <strong>Finance user</strong>), then <strong>Profile Settings</strong> and <strong>Go to Desk</strong>; <strong>Reload</strong> and <strong>Clear Cache</strong> (useful if a page looks out of date after an update); and <strong>Logout</strong>.</li>
+			"menu"
+		)}<strong>Menu</strong> (three lines, at the right end) opens a side panel. It starts with your picture, name and access (<strong>Administrator access</strong> or <strong>Finance user</strong>), then <strong>Dashboard</strong> (the Home page) and every page you have, grouped by section with a line between groups; the page you are on is highlighted. At the bottom are <strong>Reload</strong> (useful if a page looks out of date after an update) and <strong>Logout</strong>. Click outside the panel, press <strong>Esc</strong> or pick a page to close it.</li>
       </ul>
-      <img src="${accountMenuImage}" alt="The account menu open from the picture at the right end of the top bar: your name, then Profile Settings, Go to Desk, Reload, Clear Cache and Logout" class="guide-inline-image guide-inline-image-narrow" />
+      <img src="${menuPanelImage}" alt="The menu panel open from the three-line button: your name, Dashboard highlighted, the page groups (Reports, Budget Planning, Administration, Help) and Reload and Logout at the bottom" class="guide-inline-image guide-inline-image-narrow" />
 
       <h3>On a phone</h3>
       <p>The top bar is replaced by a bottom bar with <strong>Home</strong>, <strong>Modules</strong>, <strong>Search</strong> (find any page or settings list by name) and <strong>Profile</strong> (your name and access, <strong>Budi</strong>, Profile Settings, Go to Desk, Reload, Clear Cache and Logout). The light/dark switch is at the top right.</p>
@@ -321,7 +330,7 @@ export const GUIDE_SECTIONS = [
       <ul>
         <li>${icon(
 			"sparkles"
-		)}Click the <strong>Budi</strong> button (the sparkle icon) in the top bar, next to search and the theme toggle, or press <strong>Ctrl+I</strong> (<strong>Cmd+I</strong> on a Mac) from any page to open and close it.</li>
+		)}Click the <strong>Budi</strong> button (the sparkle icon) in the top bar, next to search and the menu, or press <strong>Ctrl+I</strong> (<strong>Cmd+I</strong> on a Mac) from any page to open and close it.</li>
         <li>${icon(
 			"search"
 		)}It's also reachable from the command palette (the search icon) as <strong>"Ask Budi (Flow)"</strong>.</li>
@@ -332,8 +341,8 @@ export const GUIDE_SECTIONS = [
 			"panel-right"
 		)}On a computer it opens as a panel docked to the right edge, not a popup - the rest of the page stays visible behind it, so you can keep an eye on a report while you ask about it. Click anywhere outside the panel, or its close button, to put it away. Budi remembers your last conversation, so reopening it picks up where you left off.</li>
       </ul>
-      <img src="${aiAssistantTopBarImage}" alt="The top bar with the Budi button, shown next to the search icon, the theme toggle and the account menu" class="guide-inline-image guide-inline-image-narrow" />
-      <img src="${aiAssistantEmptyImage}" alt="Budi's chat panel just opened, ready for a question" class="guide-inline-image guide-inline-image-narrow" />
+      <img src="${aiAssistantTopBarImage}" alt="The top bar with the Budi button, shown next to the search icon and the menu button" class="guide-inline-image guide-inline-image-narrow" />
+      <img src="${aiAssistantEmptyImage}" alt="Budi's chat panel docked at the right edge of the page, just opened and ready for a question" class="guide-inline-image" />
 
       <h3>What you can ask it</h3>
       <p>Ask in everyday words - for example:</p>
@@ -577,7 +586,7 @@ export const GUIDE_SECTIONS = [
 
       <h3>Detailed table</h3>
       <p>Search by Expense Head, Sub Head, or Item name; use <strong>Expand all</strong> to open every row at once; click a row to expand just that one. The table shows Budget, Actual, Util % (how much of the budget has been used), and Variance (what's left), with a grand total at the bottom. <strong>Export Excel</strong> downloads exactly what you're looking at.</p>
-      <img src="${budgetVsActualTableImage}" alt="Budget vs Actuals detailed table with Operating Expenses expanded into its sub heads, showing Budget, Actual, Util % and Variance columns" class="guide-inline-image" />
+      <img src="${budgetVsActualTableImage}" alt="Budget vs Actuals detailed table with Capital Expenses expanded into its line items, showing Budget, Actual, Util % and Variance columns" class="guide-inline-image" />
     `,
 	},
 	{
@@ -985,7 +994,7 @@ export const GUIDE_SECTIONS = [
 		icon: "life-buoy",
 		summary: "Raise or check a support ticket.",
 		html: `
-      <p>Clicking <strong>Help & Support</strong> on the Home page takes you straight to the Foundation's centralized Helpdesk portal in a new browser tab - it's not a page inside this app. The Helpdesk is for anything that can't be resolved at the user-admin level: whenever a technical or project-related issue needs escalation, this is where it goes. You're already mapped to your relevant project(s) on the portal, so you should be able to log in and see them right away.</p>
+      <p>Clicking <strong>Help & Support</strong> on the Home page takes you straight to the Tech for Social Sector team's Helpdesk portal at Azim Premji Foundation, in a new browser tab - it's not a page inside this app. The Helpdesk is for anything that can't be resolved at the user-admin level: whenever a technical or project-related issue needs escalation, this is where it goes. You're already mapped to your relevant project(s) on the portal, so you should be able to log in and see them right away.</p>
 
       <h3>Logging in</h3>
       <ul>
@@ -997,6 +1006,8 @@ export const GUIDE_SECTIONS = [
 			"mail"
 		)}Trouble logging in? Email <strong>tech4socialsector@azimpremjifoundation.org</strong> and they'll sort it out.</li>
       </ul>
+      <img src="${helpdeskLoginImage}" alt="The Helpdesk Sign In page with Email and Password boxes, Forgot password, a Continue button and a Login with Email Link button" class="guide-inline-image" />
+      <p>Prefer not to type a password? <strong>Login with Email Link</strong> sends a sign-in link to your email.</p>
 
       <h3>Raising a ticket</h3>
       <p>After logging in you land on <strong>Tickets</strong> (your tickets so far). The sidebar also has a <strong>Knowledge Base</strong> of ready answers to common questions - worth a quick look first.</p>
@@ -1015,7 +1026,10 @@ export const GUIDE_SECTIONS = [
       <ul>
         <li>${icon(
 			"users"
-		)}<strong>3.</strong> <strong>Team</strong> - appears once you've picked a project. Choose the team listed for it.</li>
+		)}<strong>3.</strong> <strong>Team</strong> - appears once you've picked a project. Choose the team listed for it (for this app, <strong>Finance Team</strong>).</li>
+      </ul>
+      <img src="${helpdeskTeamImage}" alt="The Team dropdown open after Budget &amp; MIS - Foundation was picked, listing Finance Team" class="guide-inline-image" />
+      <ul>
         <li>${icon(
 			"arrow-up-down"
 		)}<strong>4.</strong> <strong>Priority</strong> - <strong>Low</strong>, <strong>Medium</strong>, <strong>High</strong> or <strong>Urgent</strong>. Keep Urgent for something that stops your work completely (for example, nobody can open a report at month-end).</li>
@@ -1041,8 +1055,7 @@ export const GUIDE_SECTIONS = [
 			"send"
 		)}<strong>9.</strong> Click <strong>Submit</strong> to raise the ticket (or <strong>Discard</strong> to throw the draft away).</li>
       </ul>
-      <img src="${helpdeskTicketFilledImage}" alt="A filled-in ticket: Project Name, Team, Priority, Ticket Categories and Ticket Type set, the Subject 'Need access to the app', the Knowledge Base answer area, and the description with Discard and Submit buttons. The example uses another project; for this app pick Budget &amp; MIS - Foundation" class="guide-inline-image" />
-      <p>The example above is filled in for a different project - for this app, choose <strong>Budget &amp; MIS - Foundation</strong>.</p>
+      <img src="${helpdeskTicketFilledImage}" alt="A filled-in ticket for Budget &amp; MIS - Foundation: Team, Priority, Ticket Categories and Ticket Type, a Subject, the Knowledge Base answers that appear as you type, and the description box with attach, formatting, Discard and Submit" class="guide-inline-image" />
 
       <h3>What happens next</h3>
       <ul>
@@ -1055,6 +1068,47 @@ export const GUIDE_SECTIONS = [
         <li>${icon(
 			"eye"
 		)}You can also log back into the portal any time to check a ticket's live status yourself, instead of waiting on email.</li>
+      </ul>
+      <img src="${helpdeskTicketViewImage}" alt="An open ticket in the Helpdesk portal: the conversation in the Activity column, a message box at the bottom, and the Ticket details panel on the right with Ticket ID, Status, First Response, Resolution, Team, Priority, Project Name, Ticket Categories and Ticket Type. Names and message text are blurred." class="guide-inline-image" />
+      <p>Open any ticket from <strong>Tickets</strong> to see it like this: the conversation so far under <strong>Activity</strong> (reply in the box at the bottom), and the <strong>Ticket details</strong> panel on the right with its <strong>Status</strong> (for example <em>Awaiting Your Response</em> when the team is waiting on you), how quickly it got a first response, and its priority, team and category. <strong>Close</strong> at the top right closes the ticket once your issue is sorted.</p>
+      <img src="${helpdeskTicketReplyImage}" alt="An open ticket with a reply being written in the box at the bottom: a formatting toolbar, an attach button, Discard and Send. Names and earlier messages are blurred." class="guide-inline-image" />
+      <p>To reply - to answer a question from the team, or to ask for an update - click the <strong>message box</strong> at the bottom, type your message (the toolbar has headings, bold, lists, links and images, and the paperclip attaches a file), then click <strong>Send</strong>. <strong>Discard</strong> throws the draft away. The status moves along as the team works on it (for example <em>In Progress</em>), and the <strong>Resolution</strong> line shows when a fix is due.</p>
+
+      <h3>Closing a ticket</h3>
+      <p>When your issue is sorted, close the ticket yourself so the team knows nothing more is needed.</p>
+      <ul>
+        <li>${icon(
+			"list"
+		)}<strong>1.</strong> Open the ticket from <strong>Tickets</strong>.</li>
+        <li>${icon(
+			"mouse-pointer-click"
+		)}<strong>2.</strong> Click <strong>Close</strong> at the top right of the ticket (the dark button next to the ticket title).</li>
+        <li>${icon(
+			"circle-check"
+		)}<strong>3.</strong> If the Helpdesk asks for <strong>feedback</strong> (see below), give your rating first - then the <strong>Status</strong> in the <strong>Ticket details</strong> panel changes to <strong>Closed</strong>.</li>
+      </ul>
+      <img src="${helpdeskCloseTicketImage}" alt="The top right of an open ticket: the Close button above the Ticket details panel, which shows the Ticket ID, Status, First Response and Resolution" class="guide-inline-image" />
+      <h3>Rating and feedback</h3>
+      <p>The Helpdesk can ask how well your ticket was handled. The Helpdesk administrators switch this on, so you may or may not see it:</p>
+      <ul>
+        <li>${icon(
+			"circle-check"
+		)}<strong>When you close a ticket in the portal</strong> - if feedback is enabled for the portal, you are required to give it before the ticket can be closed. Fill in the rating or comment that appears, submit it, and the ticket closes.</li>
+        <li>${icon(
+			"mail-check"
+		)}<strong>By email</strong> - for tickets that came in by email, an email asking for feedback is sent when the ticket is marked <strong>Resolved</strong> or <strong>Closed</strong>. Click the button in that email and fill in the short form it opens.</li>
+        <li>${icon(
+			"type"
+		)}Feedback can't be changed once it is submitted, so write it as you want it recorded. The team is told when new feedback is shared. Be specific: what was done well, and what was missing.</li>
+      </ul>
+
+      <ul>
+        <li>${icon(
+			"book-open"
+		)}In the Helpdesk's own terms, <strong>Closed</strong> is a final status: it counts as resolved, so the response and resolution timers stop. What each status is called, and which ones you see, is set by the Helpdesk administrators - see the Frappe Helpdesk documentation on <a href="https://docs.frappe.io/helpdesk/ticket-status" target="_blank" rel="noopener noreferrer">Ticket Status</a> and <a href="https://docs.frappe.io/helpdesk/settings" target="_blank" rel="noopener noreferrer">Settings</a> (feedback).</li>
+        <li>${icon(
+			"rotate-ccw"
+		)}If the same problem comes back, raise a new ticket and mention the old ticket's ID (for example "same as ticket 0469") so the team can find the history.</li>
       </ul>
 
       <p>Questions about access or the setup itself also go to <strong>tech4socialsector@azimpremjifoundation.org</strong>.</p>
