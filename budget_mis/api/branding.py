@@ -18,7 +18,8 @@ def get_branding(default_title="Annual Budget MIS"):
 	return title, frappe.db.get_single_value("Website Settings", "app_logo")
 
 
-@frappe.whitelist(allow_guest=True)
+# Reviewed: public by design (login page renders before sign-in); returns only the app title and a public logo URL.
+@frappe.whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
 def get_app_branding():
 	title, logo = get_branding()
 	return {
