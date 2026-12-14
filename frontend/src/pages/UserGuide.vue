@@ -557,6 +557,11 @@ stretched to the full width of the article. */
 .guide-prose :deep(.guide-inline-image-narrow) {
 	width: auto;
 	max-width: min(100%, 26rem);
+	/* Tall panel shots (Budi, the menu) would otherwise run down a whole
+  screen. */
+	max-height: 26rem;
+	object-fit: contain;
+	object-position: left top;
 }
 /* Small uppercase group label, same look as Home's section headings. */
 .guide-group-title {
