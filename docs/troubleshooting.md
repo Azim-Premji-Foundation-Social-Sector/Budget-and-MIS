@@ -33,7 +33,7 @@ sync problems specifically, see also
 
 | Symptom | Fix |
 |---|---|
-| The page looks like the previous version after a deploy | Account menu → **Reload**; if that's not enough, **Clear Cache**. The service worker picks up the new build on the next load. |
+| The page looks like the previous version after a deploy | Menu (three lines) → **Reload**; if that's not enough, hard-reload the browser (Ctrl+Shift+R) or clear the site data for the app. The service worker picks up the new build on the next load. |
 | A menu or setting from another user / role appears briefly | A permission-dependent `useCall` has a `cacheKey` (developer-notes trap 9) |
 | The page reloads twice | A navigation that skips `beforeunload` (see [frontend-guide.md](frontend-guide.md#service-worker-and-reloads)) |
 | The Settings dialog's App Settings tab is missing | Only System Managers see it (`can_manage_settings` from `get_app_config`) |
