@@ -1,19 +1,29 @@
 """Public branding info (app title/logo) for the Vue frontend's login page
-and browser tab, which render before a user is authenticated. Deliberately
-its own guest-allowed endpoint, separate from Master Settings' other
-fields (financial year, AI assistant config/keys), none of which should
-ever be readable by a guest.
+and browser tab, which render before a user is authenticated. Title and
+logo come from Website Settings (App Name, App Logo). Deliberately its own
+guest-allowed endpoint, separate from Master Settings' fields (financial
+year, AI assistant config/keys), none of which should ever be readable by
+a guest.
 """
 
 import frappe
 
 
+def get_branding(default_title="Annual Budget MIS"):
+	"""App title and logo, read from Website Settings. Frappe's own default
+	App Name is "Frappe", which means "not set" here."""
+	title = (frappe.db.get_single_value("Website Settings", "app_name") or "").strip()
+	if not title or title == "Frappe":
+		title = default_title
+	return title, frappe.db.get_single_value("Website Settings", "app_logo")
+
+
 @frappe.whitelist(allow_guest=True)
 def get_app_branding():
-	settings = frappe.get_single("Master Settings")
+	title, logo = get_branding()
 	return {
-		"app_title": settings.app_title or "Annual Budget MIS",
-		"app_logo": _guest_visible_logo(settings.app_logo),
+		"app_title": title,
+		"app_logo": _guest_visible_logo(logo),
 	}
 
 
