@@ -186,7 +186,7 @@
 								<LucideIcon name="house" class="h-4 w-4 flex-shrink-0" />
 								<span class="min-w-0 flex-1 truncate">Dashboard</span>
 							</button>
-							<template v-for="(g, gi) in moduleGroups" :key="g.key">
+							<template v-for="g in moduleGroups" :key="g.key">
 								<div
 									class="mx-3 my-2 border-t border-outline-gray-2"
 									role="separator"
@@ -321,16 +321,6 @@ text-base utility class here would now resolve to index.css's own tightened
 reading as too thin/small next to the "Budi" AI-assistant label at the same
 visual position on an adjacent page. Sized explicitly instead of riding
 whatever the shared text-sm/text-base step happens to be. */
-.account-name {
-	font-size: 0.8125rem;
-	font-weight: 600;
-	line-height: 1.25rem;
-}
-.account-first-name {
-	font-size: 0.8125rem;
-	font-weight: 500;
-}
-
 .navbar-brand-title {
 	font-size: 0.8125rem;
 }
@@ -420,7 +410,7 @@ expand-and-fade is missed. */
 </style>
 
 <script setup>
-import { computed, defineAsyncComponent, h, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Avatar, Button } from "frappe-ui";
 import LucideIcon from "@/components/LucideIcon.vue";
@@ -495,12 +485,7 @@ const gravatarUrl = useGravatarUrl(userEmail);
 const avatarUrl = computed(() => session.user_image || gravatarUrl.value);
 
 const userName = computed(() => session.full_name || session.user || "");
-// Administrator's email is its own name - shown only once.
-const showEmail = computed(() => !!session.user && session.user !== userName.value);
-const firstName = computed(() => userName.value.split(" ")[0]);
-// "Administrator access" badge: whoever may edit Master Settings (System
-// Manager). Fetched once; get_app_config is cheap and not cache-keyed.
-const isAdmin = computed(() => !!appConfigResource.data?.can_manage_settings);
+// Fetched once; get_app_config is cheap and not cache-keyed.
 onMounted(() => {
 	if (!appConfigResource.data && !appConfigResource.loading) appConfigResource.fetch();
 });
@@ -532,7 +517,7 @@ const accountActions = [
 	{ label: "Logout", icon: "log-out", onClick: () => logoutResource.submit() },
 ];
 const runAccountAction = (a) => {
-	if (!a.keepOpen) modulesOpen.value = false;
+	modulesOpen.value = false;
 	a.onClick();
 };
 
@@ -617,19 +602,3 @@ const breadcrumbItems = computed(() => {
 	return mod ? [home, mod, { label: title.value }] : [home, { label: title.value }];
 });
 </script>
-
-<style>
-/* The account menu is portaled out of this component, so these rules
-can't be scoped. frappe-ui fixes every group-label row at h-7 (28px);
-the account header is taller, so let that one row size itself (it
-otherwise overflowed onto the items below), and give the menu a fixed,
-comfortable width so the header fits inside its padding. */
-[data-slot="group-label"]:has(> .account-header),
-[data-slot="group-label"]:has(.account-header) {
-	height: auto;
-	padding: 0 0 0.25rem;
-}
-.dropdown-content:has(.account-header) {
-	width: 16.5rem;
-}
-</style>

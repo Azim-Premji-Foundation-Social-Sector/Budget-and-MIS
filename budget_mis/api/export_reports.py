@@ -1899,9 +1899,10 @@ def export_budget_vs_actual(
 	from budget_mis.api.budget_vs_actual import _combined_actuals_report
 
 	fy = financial_year or "2025-26"
+	month = month or "March"
 	heads = _combined_actuals_report(
 		fy,
-		month or "March",
+		month,
 		unit,
 		cost_center,
 		location_code,
@@ -1912,9 +1913,9 @@ def export_budget_vs_actual(
 	)
 	wb = Workbook()
 	wb.remove(wb.active)
-	_sheet_budget_vs_actual(wb, heads, fy, month or "March")
+	_sheet_budget_vs_actual(wb, heads, fy, month)
 	return {
-		"filename": f"Budget_vs_Actual_{fy}_{month or 'March'}.xlsx",
+		"filename": f"Budget_vs_Actual_{fy}_{month}.xlsx",
 		"data": _wb_to_b64(wb, server_computed=True),
 	}
 

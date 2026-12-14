@@ -268,11 +268,9 @@ const anyOpen = computed(
 );
 
 const userName = computed(() => session.full_name || session.user || "");
-const showEmail = computed(() => !!session.user && session.user !== userName.value);
 const userEmail = computed(() => session.user);
 const gravatarUrl = useGravatarUrl(userEmail);
 const avatarUrl = computed(() => session.user_image || gravatarUrl.value);
-const isAdmin = computed(() => !!appConfigResource.data?.can_manage_settings);
 
 // Installed as an app (own window): Go to Desk would pull the window out
 // of the app, so it's left out there.
