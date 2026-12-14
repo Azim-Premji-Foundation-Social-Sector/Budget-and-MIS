@@ -45,7 +45,6 @@
 						</div>
 						<div class="xp-tools">
 							<h3>By {{ FACETS[top.k].label.toLowerCase() }}</h3>
-							<span class="cnt">{{ metric.rows.length }}</span>
 							<span class="xp-sp" />
 							<SortSeg v-if="!ORDER[top.k]" v-model="top.sort" />
 						</div>
