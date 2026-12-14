@@ -199,45 +199,53 @@
 		</div>
 		<!-- Modules side panel: slides in from the left; click outside, Esc or a
       module closes it. -->
-	<Teleport to="body">
-		<Transition name="modules-panel">
-			<div
-				v-if="modulesOpen"
-				class="fixed inset-0 z-50 flex"
-				@keydown.esc="modulesOpen = false"
-			>
-				<aside
-					class="modules-panel-body relative z-10 flex h-full w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-outline-gray-1 bg-surface-white p-3 shadow-xl"
-					role="dialog"
-					aria-label="Modules"
+		<Teleport to="body">
+			<Transition name="modules-panel">
+				<div
+					v-if="modulesOpen"
+					class="fixed inset-0 z-50 flex"
+					@keydown.esc="modulesOpen = false"
 				>
-					<div class="mb-2 flex items-center justify-between px-2">
-						<span class="text-base font-semibold text-ink-gray-8">Modules</span>
-						<Button variant="ghost" size="sm" aria-label="Close" @click="modulesOpen = false">
-							<LucideIcon name="x" class="h-4 w-4" />
-						</Button>
-					</div>
-					<div v-for="g in moduleGroups" :key="g.key" class="mb-3">
-						<div class="px-2 py-1 text-xs font-medium uppercase text-ink-gray-5">
-							{{ g.label }}
+					<aside
+						class="modules-panel-body relative z-10 flex h-full w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-outline-gray-1 bg-surface-white p-3 shadow-xl"
+						role="dialog"
+						aria-label="Modules"
+					>
+						<div class="mb-2 flex items-center justify-between px-2">
+							<span class="text-base font-semibold text-ink-gray-8">Modules</span>
+							<Button
+								variant="ghost"
+								size="sm"
+								aria-label="Close"
+								@click="modulesOpen = false"
+							>
+								<LucideIcon name="x" class="h-4 w-4" />
+							</Button>
 						</div>
-						<button
-							v-for="i in g.items"
-							:key="i.key"
-							type="button"
-							class="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm text-ink-gray-8 duration-150 ease-in-out hover:bg-surface-gray-2"
-							@click="openModule(i)"
-						>
-							<LucideIcon :name="i.icon || 'layout-grid'" class="h-4 w-4 flex-shrink-0" />
-							<span class="truncate">{{ i.label }}</span>
-						</button>
-					</div>
-				</aside>
-				<div class="absolute inset-0 bg-black/30" @click="modulesOpen = false" />
-			</div>
-		</Transition>
-	</Teleport>
-</div>
+						<div v-for="g in moduleGroups" :key="g.key" class="mb-3">
+							<div class="px-2 py-1 text-xs font-medium uppercase text-ink-gray-5">
+								{{ g.label }}
+							</div>
+							<button
+								v-for="i in g.items"
+								:key="i.key"
+								type="button"
+								class="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm text-ink-gray-8 duration-150 ease-in-out hover:bg-surface-gray-2"
+								@click="openModule(i)"
+							>
+								<LucideIcon
+									:name="i.icon || 'layout-grid'"
+									class="h-4 w-4 flex-shrink-0"
+								/>
+								<span class="truncate">{{ i.label }}</span>
+							</button>
+						</div>
+					</aside>
+					<div class="absolute inset-0 bg-black/30" @click="modulesOpen = false" />
+				</div>
+			</Transition>
+		</Teleport>
+	</div>
 
 	<ProfileSettingsModal v-model="profileModalOpen" />
 
