@@ -85,6 +85,7 @@ make up each card, no amounts) to any logged-in user; the Dashboard needs it.
 | Spreadsheet formula injection | openpyxl saves any text starting with `=` as a live formula. Call `neutralize_formulas(wb)` (`drilldown_export.py`) before saving any workbook that contains text from the request, the ERP or the database. `export_reports.py` writes `=SUM` formulas on purpose and handles its own text. |
 | HTML / PDF injection | Escape every value (`html.escape`) before building PDF HTML. |
 | SSRF through PDF | wkhtmltopdf fetches remote URLs (Frappe disables JavaScript and local file access, but not network). Never put request data into `style`, `src`, `href` or CSS `url()`. The drill-down export only accepts `#hex` colours (`_safe_color`). |
+| Forged figures | `export_budget_vs_actual` recomputes the report on the server from the page's filters, scoped to the caller's units; it never exports figures sent by the browser. The Foundation Consolidated `export_*` endpoints render browser-supplied JSON, so they are System Manager only on the server and every sheet is stamped with who exported it and that the figures are unverified. |
 | Size | Cap the number of rows (drill-down export: 20,000). Frappe rejects request bodies over 25 MB. |
 
 ## Secrets
@@ -94,8 +95,16 @@ make up each card, no amounts) to any logged-in user; the Dashboard needs it.
 - Never commit `site_config.json`, `.env` files, tokens or passwords. If
   a credential is ever pasted into a chat, an issue or a commit, rotate
   it.
-- The browser-side response key in `response_crypto.py` is public by
-  design. Don't reuse it for anything secret.
+- The response key is no longer in the code or the JS bundle: it comes from
+  `site_config.json` (`budget_mis_response_key`, else derived from the site's
+  `encryption_key`) and is bound to the login session. The **old hard-coded
+  key is still in git history** of the shared repo (decision: history is not
+  rewritten, because that breaks every clone and open PR and the key stays in
+  clones that already exist). Treat it as public and burned: nothing uses it,
+  and it must never be reused for anything.
+- Set `budget_mis_response_key` explicitly on production
+  (`bench --site SITE set-config budget_mis_response_key $(openssl rand -hex 32)`)
+  so the key does not depend on the derived default.
 
 ## Reporting an issue
 
