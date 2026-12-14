@@ -10,7 +10,6 @@ import frappe
 
 @frappe.whitelist(allow_guest=True)
 def get_app_branding():
-	settings = frappe.get_single("Master Settings")
 	return {
 		"app_title": settings.app_title or "Annual Budget MIS",
 		"app_logo": _guest_visible_logo(settings.app_logo),
@@ -35,7 +34,6 @@ def get_app_config():
 	"""Settings that need a logged-in session but are still safe for every
 	user to read (unlike the AI provider's base URL/model/key) - kept apart
 	from get_app_branding so a guest can never reach this."""
-	settings = frappe.get_single("Master Settings")
 	return {
 		# Only System Manager (the doctype's one write role) can actually
 		# save Master Settings - frappe.has_permission is the real,
