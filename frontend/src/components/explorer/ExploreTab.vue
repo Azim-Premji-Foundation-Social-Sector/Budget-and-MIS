@@ -579,8 +579,15 @@ const counts = computed(() =>
 );
 const anyChosen = computed(() => FACET_KEYS.some((k) => st.value.sel[k].size));
 // The page opens on Operating Units; someone who can see only one starts on
-// Sub Operating Units (the first level with more than one).
-const level = computed(() => pickLevel(counts.value, levels.value, st.value.by));
+// Sub Operating Units, and with only one of those too, on Heads.
+const OPENING = ["ou", "subou", "head"];
+const level = computed(() => {
+	if (!st.value.by && !anyChosen.value) {
+		const k = OPENING.find((x) => counts.value[x] > 1);
+		if (k) return k;
+	}
+	return pickLevel(counts.value, levels.value, st.value.by);
+});
 const next = computed(() => {
 	const lv = levels.value;
 	const i = lv.indexOf(level.value);
