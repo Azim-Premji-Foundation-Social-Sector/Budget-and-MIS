@@ -6,30 +6,31 @@
 	<div
 		class="relative z-10 flex h-11 flex-shrink-0 items-center gap-4 border-b border-outline-gray-1 bg-surface-white px-5"
 	>
-		<div class="flex min-w-0 flex-1 items-center gap-2">
-			<!-- No module open -> AppLayout.vue doesn't mount the sidebar, so the
-      logo and app name (normally in the sidebar header) ride here instead.
-      A plain link to Home. -->
-			<router-link
-				v-if="!activeModule"
-				:to="{ name: 'Home' }"
-				class="flex min-w-0 flex-shrink-0 items-center gap-2.5 rounded-lg px-2 py-1.5 duration-150 ease-in-out hover:bg-surface-gray-1"
-				aria-label="Home"
+		<div class="flex min-w-0 flex-1 items-center gap-2 self-stretch">
+			<!-- Logo and app name: a plain link to Home. While the sidebar is
+      open this block is exactly as wide as it. -->
+			<div
+				class="flex h-full flex-shrink-0 items-center"
+				:style="
+					sidebarCollapsed ? undefined : { width: `calc(${sidebarWidth}px - 1.25rem)` }
+				"
 			>
-				<img
-					v-if="typeof logo === 'string'"
-					:src="logo"
-					class="h-7 max-w-[7rem] flex-shrink-0 object-contain object-left"
-					alt="Logo"
-				/>
-				<span class="navbar-brand-bold navbar-brand-title truncate text-ink-gray-8">{{
-					appTitle
-				}}</span>
-			</router-link>
-			<span
-				v-if="!activeModule && route.name !== 'Home'"
-				class="h-6 w-px flex-shrink-0 bg-outline-gray-3"
-			/>
+				<router-link
+					:to="{ name: 'Home' }"
+					class="flex min-w-0 flex-shrink-0 items-center gap-2.5 rounded-lg px-2 py-1.5 duration-150 ease-in-out hover:bg-surface-gray-1"
+					aria-label="Home"
+				>
+					<img
+						v-if="typeof logo === 'string'"
+						:src="logo"
+						class="h-7 max-w-[7rem] flex-shrink-0 object-contain object-left"
+						alt="Logo"
+					/>
+					<span class="navbar-brand-bold navbar-brand-title truncate text-ink-gray-8">{{
+						appTitle
+					}}</span>
+				</router-link>
+			</div>
 			<!-- Breadcrumb trail: ancestors muted (darken on hover), current page
       in strong gray, a light "/" between them. Not shown on Home. -->
 			<nav
@@ -78,6 +79,17 @@
 				aria-label="Search"
 				@click="openCommandPalette"
 			/>
+			<Button
+				variant="ghost"
+				:icon="currentTheme === 'dark' ? 'lucide-moon' : 'lucide-sun'"
+				:tooltip="
+					currentTheme === 'dark'
+						? 'Dark theme - switch to light'
+						: 'Light theme - switch to dark'
+				"
+				aria-label="Switch theme"
+				@click="toggleTheme"
+			/>
 			<!-- Frappe Flow: opens Flow's own chat panel.
       Only shown when Frappe loaded Flow's launcher for this user (see
       data/flow.js). Ctrl/Cmd+I toggles the same panel. -->
@@ -114,129 +126,23 @@
 					<span class="text-sm font-medium">{{ botName }}</span>
 				</button>
 			</AppTooltip>
-			<!-- Modules: every module, grouped as they were on the old Home page
-      (data/moduleMenu.js). Home itself is the Explore view now. -->
-			<Button
-				variant="ghost"
-				size="sm"
-				tooltip="Menu"
-				aria-label="Menu"
-				:aria-expanded="modulesOpen"
-				@click="modulesOpen = true"
-			>
-				<LucideIcon name="menu" class="h-4 w-4" />
-			</Button>
-		</div>
-		<!-- Menu: a right-hand side panel. Account and close on top, all modules in one list with a divider between groups, and Reload / Clear
-      Cache / Logout pinned at the bottom. Click outside, Esc or a module
-      closes it. -->
-		<Teleport to="body">
-			<Transition name="modules-panel">
-				<div
-					v-if="modulesOpen"
-					class="fixed inset-0 z-50 flex justify-end"
-					@keydown.esc="modulesOpen = false"
-				>
-					<div class="absolute inset-0 bg-black/30" @click="modulesOpen = false" />
-					<aside
-						class="modules-panel-body relative z-10 flex h-full w-[26rem] max-w-[92vw] flex-col border-l border-outline-gray-1 bg-surface-white shadow-xl"
-						role="dialog"
-						aria-label="Menu"
+			<!-- Account menu: the picture opens who you are (picture, name,
+      email), then Profile Settings / Go to Desk, Reload / Clear Cache,
+      and Logout - same layout as Janadhikara's ProfileMenu. -->
+			<Dropdown :options="profileMenuOptions" placement="right">
+				<!-- Same trigger as other Frappe apps (Helpdesk, CRM): picture only; the menu itself is frappe-ui's stock dropdown. -->
+				<template #default="{ open }">
+					<button
+						type="button"
+						class="flex items-center rounded-full p-0.5 duration-150 ease-in-out hover:bg-surface-gray-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+						:class="{ 'bg-surface-gray-2': open }"
+						aria-label="Account menu"
 					>
-						<div class="flex flex-shrink-0 items-center gap-3 px-4 py-3">
-							<Avatar
-								:image="avatarUrl"
-								:label="userName"
-								size="lg"
-								class="flex-shrink-0"
-							/>
-							<div class="min-w-0 flex-1">
-								<p class="truncate text-sm font-semibold text-ink-gray-9">
-									{{ userName }}
-								</p>
-								<p class="truncate text-xs text-ink-gray-5">
-									{{ userEmail }}
-								</p>
-							</div>
-							<Button
-								variant="ghost"
-								size="sm"
-								aria-label="Close"
-								@click="modulesOpen = false"
-							>
-								<LucideIcon name="x" class="h-4 w-4" />
-							</Button>
-						</div>
-
-						<div
-							class="min-h-0 flex-1 overflow-y-auto border-t border-outline-gray-1 p-2"
-						>
-							<!-- Dashboard (the Home page) first, then the module groups. -->
-							<button
-								type="button"
-								class="menu-row flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm"
-								:class="
-									route.name === 'Home'
-										? 'menu-row-active'
-										: 'text-ink-gray-8 hover:bg-surface-gray-2'
-								"
-								:aria-current="route.name === 'Home' ? 'page' : undefined"
-								@click="goHome"
-							>
-								<LucideIcon name="house" class="h-4 w-4 flex-shrink-0" />
-								<span class="min-w-0 flex-1 truncate">Dashboard</span>
-							</button>
-							<template v-for="(g, gi) in moduleGroups" :key="g.key">
-								<div
-									class="mx-3 my-2 border-t border-outline-gray-2"
-									role="separator"
-								/>
-								<div
-									class="px-3 pb-1 pt-1.5 text-xs font-medium uppercase tracking-wide text-ink-gray-5"
-								>
-									{{ g.label }}
-								</div>
-								<button
-									v-for="i in g.items"
-									:key="i.key"
-									type="button"
-									class="menu-row flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm"
-									:class="
-										i.isActive?.()
-											? 'menu-row-active'
-											: 'text-ink-gray-8 hover:bg-surface-gray-2'
-									"
-									:aria-current="i.isActive?.() ? 'page' : undefined"
-									@click="openModule(i)"
-								>
-									<LucideIcon
-										:name="i.icon || 'layout-grid'"
-										class="h-4 w-4 flex-shrink-0"
-									/>
-									<span class="min-w-0 flex-1 truncate">{{ i.label }}</span>
-								</button>
-							</template>
-						</div>
-
-						<div
-							class="flex flex-shrink-0 items-center gap-1 border-t border-outline-gray-1 px-3 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
-						>
-							<button
-								v-for="a in accountActions"
-								:key="a.label"
-								type="button"
-								class="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-ink-gray-7 duration-150 ease-in-out hover:bg-surface-gray-2"
-								:class="a.label === 'Logout' ? 'ml-auto' : ''"
-								@click="runAccountAction(a)"
-							>
-								<LucideIcon :name="a.icon" class="h-4 w-4" />
-								{{ a.label }}
-							</button>
-						</div>
-					</aside>
-				</div>
-			</Transition>
-		</Teleport>
+						<Avatar :image="avatarUrl" :label="userName" size="md" />
+					</button>
+				</template>
+			</Dropdown>
+		</div>
 	</div>
 
 	<ProfileSettingsModal v-model="profileModalOpen" />
@@ -321,15 +227,6 @@ text-base utility class here would now resolve to index.css's own tightened
 reading as too thin/small next to the "Budi" AI-assistant label at the same
 visual position on an adjacent page. Sized explicitly instead of riding
 whatever the shared text-sm/text-base step happens to be. */
-.account-name {
-	font-size: 0.8125rem;
-	font-weight: 600;
-	line-height: 1.25rem;
-}
-.account-first-name {
-	font-size: 0.8125rem;
-	font-weight: 500;
-}
 
 .navbar-brand-title {
 	font-size: 0.8125rem;
@@ -420,27 +317,29 @@ expand-and-fade is missed. */
 </style>
 
 <script setup>
-import { computed, defineAsyncComponent, h, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Avatar, Button } from "frappe-ui";
+import { Avatar, Button, Dropdown } from "frappe-ui";
 import LucideIcon from "@/components/LucideIcon.vue";
 import AppTooltip from "@/components/AppTooltip.vue";
 import AuditorIcon from "@/components/AuditorIcon.vue";
 import AppCommandPalette from "@/components/AppCommandPalette.vue";
 import { pageTitle } from "@/data/pageTitle";
 import { brandingResource, defaultAppIcon } from "@/data/branding";
-import { activeModule } from "@/data/activeModule";
+import { sidebarCollapsed as pinnedCollapsed, sidebarHover, sidebarWidth } from "@/data/sidebar";
 import { findModuleByRoute, findModuleByPageRoute, isSidebarModule } from "@/data/modules";
 import { session, logoutResource } from "@/data/session";
 import { openCommandPalette } from "@/data/commandPalette";
+import { currentTheme, toggleTheme } from "@/data/theme";
 import { assistantConfigResource, toggleAssistant } from "@/data/aiAssistant";
 import { useGravatarUrl } from "@/utils/gravatar";
 import { appConfigResource } from "@/data/appConfig";
 import { flowAvailable, openFlow } from "@/data/flow";
-import { useModuleMenu } from "@/data/moduleMenu";
-import { profileModalOpen } from "@/data/profileModal";
+import { profileModalOpen, openProfileSettings } from "@/data/profileModal";
 
 const route = useRoute();
+// Drawn collapsed only when neither pinned open nor hover-expanded.
+const sidebarCollapsed = computed(() => pinnedCollapsed.value && !sidebarHover.value);
 const router = useRouter();
 
 // ProfileSettingsModal (and the Settings doctype panel / DynamicField /
@@ -495,9 +394,6 @@ const gravatarUrl = useGravatarUrl(userEmail);
 const avatarUrl = computed(() => session.user_image || gravatarUrl.value);
 
 const userName = computed(() => session.full_name || session.user || "");
-// Administrator's email is its own name - shown only once.
-const showEmail = computed(() => !!session.user && session.user !== userName.value);
-const firstName = computed(() => userName.value.split(" ")[0]);
 // "Administrator access" badge: whoever may edit Master Settings (System
 // Manager). Fetched once; get_app_config is cheap and not cache-keyed.
 const isAdmin = computed(() => !!appConfigResource.data?.can_manage_settings);
@@ -505,36 +401,46 @@ onMounted(() => {
 	if (!appConfigResource.data && !appConfigResource.loading) appConfigResource.fetch();
 });
 
-// The Modules menu: one group per section, each module with its own icon.
-const { groups: moduleGroups } = useModuleMenu();
-const modulesOpen = ref(false);
-const goHome = () => {
-	modulesOpen.value = false;
-	router.push({ name: "Home" });
-};
-const openModule = (item) => {
-	modulesOpen.value = false;
-	item.onClick();
-};
-watch(
-	() => route.fullPath,
-	() => (modulesOpen.value = false)
-);
-onMounted(() => {
-	window.addEventListener("keydown", (e) => {
-		if (e.key === "Escape") modulesOpen.value = false;
-	});
-});
-
-// Account and app actions shown at the bottom of the menu panel.
-const accountActions = [
-	{ label: "Reload", icon: "rotate-cw", onClick: () => window.location.reload() },
-	{ label: "Logout", icon: "log-out", onClick: () => logoutResource.submit() },
-];
-const runAccountAction = (a) => {
-	if (!a.keepOpen) modulesOpen.value = false;
-	a.onClick();
-};
+const profileMenuOptions = computed(() => [
+	{
+		group: userName.value,
+		hideLabel: true,
+		items: [
+			{
+				label: "Profile",
+				icon: "lucide-user-round",
+				onClick: () => openProfileSettings("profile"),
+			},
+			{
+				label: "Update Password",
+				icon: "lucide-lock-keyhole",
+				onClick: () => openProfileSettings("password"),
+			},
+			// Desk is for administrators only.
+			...(isAdmin.value
+				? [
+						{
+							label: "Switch to Desk",
+							icon: "lucide-monitor",
+							onClick: () => window.open("/app", "_self"),
+						},
+				  ]
+				: []),
+		],
+	},
+	{
+		group: "Account",
+		hideLabel: true,
+		items: [
+			{
+				label: "Logout",
+				icon: "lucide-log-out",
+				theme: "red",
+				onClick: () => logoutResource.submit(),
+			},
+		],
+	},
+]);
 
 // Static label per named route, for anything that doesn't set pageTitle
 // itself (DoctypeList/DoctypeForm set it dynamically once their record/
@@ -617,19 +523,3 @@ const breadcrumbItems = computed(() => {
 	return mod ? [home, mod, { label: title.value }] : [home, { label: title.value }];
 });
 </script>
-
-<style>
-/* The account menu is portaled out of this component, so these rules
-can't be scoped. frappe-ui fixes every group-label row at h-7 (28px);
-the account header is taller, so let that one row size itself (it
-otherwise overflowed onto the items below), and give the menu a fixed,
-comfortable width so the header fits inside its padding. */
-[data-slot="group-label"]:has(> .account-header),
-[data-slot="group-label"]:has(.account-header) {
-	height: auto;
-	padding: 0 0 0.25rem;
-}
-.dropdown-content:has(.account-header) {
-	width: 16.5rem;
-}
-</style>

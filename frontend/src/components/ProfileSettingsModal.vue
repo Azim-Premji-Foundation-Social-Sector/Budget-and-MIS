@@ -148,6 +148,7 @@ import {
 import LucideIcon from "@/components/LucideIcon.vue";
 import SettingsDoctypePanel from "@/components/SettingsDoctypePanel.vue";
 import { session, userLanguageResource, logoutResource } from "@/data/session";
+import { profileModalTab } from "@/data/profileModal";
 import { appConfigResource } from "@/data/appConfig";
 import { useGravatarUrl } from "@/utils/gravatar";
 
@@ -219,7 +220,7 @@ const languageOptions = computed(() => {
 
 watch(show, (visible) => {
 	if (!visible) return;
-	activeTab.value = "profile";
+	activeTab.value = profileModalTab.value || "profile";
 	fullName.value = session.full_name || "";
 	email.value = session.user || "";
 	language.value = session.user_language || "en";
