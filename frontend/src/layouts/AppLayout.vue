@@ -2,17 +2,21 @@
   <MobileShell v-if="isMobile">
     <slot />
   </MobileShell>
-  <div v-else class="fixed inset-0 flex bg-surface-white text-ink-gray-8">
-    <!-- No module open (e.g. Home) - the sidebar doesn't mount at all, not
-    just render empty, so those pages go full width. TopNavbar switches to
-    showing the logo/app name itself once there's no sidebar to carry it -
-    see its own activeModule check. -->
-    <AppSidebar v-if="activeModule" />
-    <div class="flex min-w-0 flex-1 flex-col">
-      <TopNavbar />
+  <!-- fixed inset-0, not h-screen: 100vh can go stale after the browser's
+  viewport changes and leave a blank band below the shell. -->
+  <div v-else class="fixed inset-0 flex flex-col bg-surface-white text-ink-gray-8">
+    <!-- Desktop: TopNavbar full width on top (logo, breadcrumbs, tools), and
+    below it the module sidebar (an accordion tree, collapsible to an icon
+    rail) beside the page. -->
+    <TopNavbar />
+    <div class="flex min-h-0 flex-1">
+      <DesktopSidebar />
+      <!-- Any press on the page folds an open sidebar back to the rail. Capture
+      phase, and the click itself still goes through. -->
       <main
-        class="flex-1 overflow-y-auto bg-surface-white px-5 py-4 sm:px-6"
-        :class="fillHeight ? 'flex min-h-0 flex-col' : ''"
+        class="min-w-0 flex-1 overflow-y-auto bg-surface-white px-5 py-4 sm:px-6"
+        :class="fillHeight ? 'flex flex-col' : ''"
+        @pointerdown.capture="collapseSidebar"
       >
         <slot />
       </main>
@@ -24,10 +28,14 @@
 <script setup>
 import { defineAsyncComponent } from 'vue'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
-import AppSidebar from '@/components/AppSidebar.vue'
+import DesktopSidebar from '@/components/DesktopSidebar.vue'
 import TopNavbar from '@/components/TopNavbar.vue'
 import MobileShell from '@/components/MobileShell.vue'
-import { activeModule } from '@/data/activeModule'
+import { sidebarCollapsed } from '@/data/sidebar'
+
+function collapseSidebar() {
+  if (!sidebarCollapsed.value) sidebarCollapsed.value = true
+}
 
 // AiAssistant itself renders nothing until opened (its root is `v-if="show"`
 // - the trigger buttons living in TopNavbar/MobileNav flip that flag), but

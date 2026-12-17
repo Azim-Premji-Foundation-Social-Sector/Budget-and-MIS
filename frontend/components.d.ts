@@ -27,6 +27,7 @@ declare module 'vue' {
     ColumnPicker: typeof import('./src/components/ColumnPicker.vue')['default']
     ConsolidatedTable: typeof import('./src/components/monthlyMis/ConsolidatedTable.vue')['default']
     CrCell: typeof import('./src/components/foundationConsolidated/CrCell.vue')['default']
+    DesktopSidebar: typeof import('./src/components/DesktopSidebar.vue')['default']
     DrilldownExportButton: typeof import('./src/components/DrilldownExportButton.vue')['default']
     DrilldownSearch: typeof import('./src/components/DrilldownSearch.vue')['default']
     DynamicField: typeof import('./src/components/DynamicField.vue')['default']

@@ -1,7 +1,14 @@
 <template>
   <FrappeUIProvider>
     <AppShellSkeleton v-if="initialNavigationPending" />
-    <router-view />
+    <!-- Routes flagged meta.remountOnParamChange (the generic doctype
+    list/form pages) share one component across every doctype, so switching
+    between them from the sidebar would keep the previous doctype's loaded
+    data. Keying on the path remounts the page per doctype/record; filter
+    changes only touch the query string, so they don't remount. -->
+    <router-view v-slot="{ Component, route }">
+      <component :is="Component" :key="route.meta.remountOnParamChange ? route.path : undefined" />
+    </router-view>
   </FrappeUIProvider>
   <PwaUpdatePrompt />
 </template>
