@@ -2,8 +2,11 @@
 	<!-- Phone bottom bar: Home, Modules, Budi, Search, Profile. Search opens the same
   command palette as the desktop top bar (every page and every Settings &
   Master Data list), so it also replaces the old Menu drawer. -->
+	<!-- Floating capsule: inset from the edges and the home indicator, translucent
+  so the page scrolls underneath it (MobileShell pads <main> to clear it). -->
 	<nav
-		class="fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around border-t bg-white pb-[env(safe-area-inset-bottom)] dark:border-gray-800 dark:bg-gray-900"
+		class="floating-nav fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-30 flex items-stretch justify-around gap-0.5 rounded-full p-1 dark:!border-white/10 dark:!bg-gray-800/70 dark:!shadow-[0_8px_24px_rgb(0_0_0/0.5)] dark:motion-reduce:!bg-gray-800"
+		aria-label="Primary"
 	>
 		<router-link
 			:to="{ name: 'Home' }"
@@ -255,8 +258,8 @@ function runModule(item) {
 // Colours as Tailwind classes (dark mode included) rather than
 // :global(.dark) rules in this scoped style block, which Vite's SFC
 // compiler has mis-compiled before (see AppSidebar.vue).
-const IDLE = "text-gray-400 dark:text-gray-500";
-const ACTIVE = "font-semibold text-gray-900 dark:text-gray-100";
+const IDLE = "text-gray-600 dark:text-gray-400";
+const ACTIVE = "font-semibold text-gray-900 bg-black/[0.06] dark:text-gray-100 dark:bg-white/10";
 
 const botName = computed(() => assistantConfigResource.data?.bot_name || "Budi");
 const anyOpen = computed(
@@ -354,18 +357,42 @@ watch(showCommandPalette, (open) => {
 </script>
 
 <style scoped>
+.floating-nav {
+	background: rgb(255 255 255 / 0.72);
+	-webkit-backdrop-filter: blur(20px) saturate(180%);
+	backdrop-filter: blur(20px) saturate(180%);
+	border: 1px solid rgb(255 255 255 / 0.6);
+	box-shadow: 0 8px 24px rgb(0 0 0 / 0.12), 0 1px 3px rgb(0 0 0 / 0.08);
+}
+@media (prefers-reduced-transparency: reduce) {
+	.floating-nav {
+		background: #fff;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+}
+
 .nav-item {
 	display: flex;
 	flex: 1 1 0%;
+	min-width: 0;
+	min-height: 2.75rem;
 	flex-direction: column;
 	align-items: center;
+	justify-content: center;
 	gap: 0.125rem;
-	padding-top: 0.5rem;
-	padding-bottom: 0.5rem;
-	font-size: 0.8125rem;
-	transition: color 0.15s ease;
+	border-radius: 9999px;
+	font-size: 0.75rem;
+	line-height: 1rem;
+	transition: color 0.15s ease, background-color 0.2s ease, transform 0.1s ease-out;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
 	user-select: none;
 	-webkit-user-select: none;
+}
+/* Respond on press, not release. */
+.nav-item:active {
+	transform: scale(0.94);
 }
 
 .sheet-name {
@@ -436,6 +463,7 @@ reads as an error). */
 @media (prefers-reduced-motion: reduce) {
 	.assistant-nav-badge,
 	.assistant-nav-badge::after,
+	.nav-item,
 	.sheet-enter-active,
 	.sheet-leave-active {
 		animation: none;
