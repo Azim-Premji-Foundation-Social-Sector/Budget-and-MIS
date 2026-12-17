@@ -2,6 +2,21 @@
 // For license information, please see license.txt
 
 frappe.ui.form.on("Finance user access", {
+    setup: function(frm) {
+        // In the Mapping table, only offer Location Codes that belong to the
+        // row's selected Unit. With no Unit chosen, list all (unfiltered).
+        frm.set_query("location_code", "mapping", function(doc, cdt, cdn) {
+            const row = locals[cdt][cdn];
+            return row.unit ? { filters: { unit: row.unit } } : {};
+        });
+
+        // Same for Cost Centers (linked to a Unit via set_id).
+        frm.set_query("cost_center", "mapping", function(doc, cdt, cdn) {
+            const row = locals[cdt][cdn];
+            return row.unit ? { filters: { set_id: row.unit } } : {};
+        });
+    },
+
     import_template_id: function(frm) {
         if (frm.doc.import_template_id) {
             frm.clear_table('useraccess_child_table');  

@@ -3,6 +3,19 @@
 
 
 frappe.ui.form.on("Monthly Adjustment", {
+    setup: function(frm) {
+        // Adjustment rows: only offer Cost Centers / Location Codes that
+        // belong to the row's selected Unit (unfiltered while Unit is empty).
+        frm.set_query("cost_center", "adjustment_line_items", function(doc, cdt, cdn) {
+            const row = locals[cdt][cdn];
+            return row.unit ? { filters: { set_id: row.unit } } : {};
+        });
+        frm.set_query("location_code", "adjustment_line_items", function(doc, cdt, cdn) {
+            const row = locals[cdt][cdn];
+            return row.unit ? { filters: { unit: row.unit } } : {};
+        });
+    },
+
     onload: function(frm) {
         if (frm.is_new()) {
             const today = frappe.datetime.now_datetime();
