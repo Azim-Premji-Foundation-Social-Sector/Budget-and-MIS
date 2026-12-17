@@ -79,6 +79,17 @@
 				aria-label="Search"
 				@click="openCommandPalette"
 			/>
+			<Button
+				variant="ghost"
+				:icon="currentTheme === 'dark' ? 'lucide-moon' : 'lucide-sun'"
+				:tooltip="
+					currentTheme === 'dark'
+						? 'Dark theme - switch to light'
+						: 'Light theme - switch to dark'
+				"
+				aria-label="Switch theme"
+				@click="toggleTheme"
+			/>
 			<!-- Frappe Flow: opens Flow's own chat panel.
       Only shown when Frappe loaded Flow's launcher for this user (see
       data/flow.js). Ctrl/Cmd+I toggles the same panel. -->
@@ -118,53 +129,18 @@
 			<!-- Account menu: the picture opens who you are (picture, name,
       email), then Profile Settings / Go to Desk, Reload / Clear Cache,
       and Logout - same layout as Janadhikara's ProfileMenu. -->
-			<Dropdown :options="profileMenuOptions" placement="bottom-end">
-				<!-- Menu header: a soft tinted card with the picture, full name,
-        email and an access badge, so it reads as "who is signed in", not
-        as one more menu row. -->
-				<template #group-label="{ group }">
-					<div
-						v-if="group.key === 'me'"
-						class="account-header flex w-full items-center gap-3 rounded-lg bg-gradient-to-br from-blue-50 to-white px-3 py-2.5 dark:from-gray-800 dark:to-gray-900"
+			<Dropdown :options="profileMenuOptions" placement="right">
+				<!-- Same trigger as other Frappe apps (Helpdesk, CRM): picture only; the menu itself is frappe-ui's stock dropdown. -->
+				<template #default="{ open }">
+					<button
+						type="button"
+						class="flex items-center rounded-full p-0.5 duration-150 ease-in-out hover:bg-surface-gray-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+						:class="{ 'bg-surface-gray-2': open }"
+						aria-label="Account menu"
 					>
-						<Avatar
-							:image="avatarUrl"
-							:label="userName"
-							size="xl"
-							class="flex-shrink-0 ring-2 ring-white dark:ring-gray-900"
-						/>
-						<div class="min-w-0">
-							<p class="account-name truncate text-gray-900 dark:text-gray-100">
-								{{ userName }}
-							</p>
-							<p
-								v-if="showEmail"
-								class="truncate text-xs text-gray-500 dark:text-gray-400"
-							>
-								{{ session.user }}
-							</p>
-							<span
-								class="mt-1 inline-flex items-center gap-1 rounded-full px-1.5 py-px text-xs font-medium"
-								:class="
-									isAdmin
-										? 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300'
-										: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'
-								"
-							>
-								<LucideIcon :name="isAdmin ? 'shield' : 'user'" class="h-3 w-3" />
-								{{ isAdmin ? "Administrator access" : "Finance user" }}
-							</span>
-						</div>
-					</div>
+						<Avatar :image="avatarUrl" :label="userName" size="md" />
+					</button>
 				</template>
-				<!-- Trigger: picture only. -->
-				<button
-					type="button"
-					class="flex items-center gap-2 rounded-full border border-gray-200 p-0.5 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3 dark:border-gray-700 dark:hover:bg-gray-800"
-					aria-label="Account menu"
-				>
-					<Avatar :image="avatarUrl" :label="userName" size="md" />
-				</button>
 			</Dropdown>
 		</div>
 	</div>
@@ -251,11 +227,6 @@ text-base utility class here would now resolve to index.css's own tightened
 reading as too thin/small next to the "Budi" AI-assistant label at the same
 visual position on an adjacent page. Sized explicitly instead of riding
 whatever the shared text-sm/text-base step happens to be. */
-.account-name {
-	font-size: 0.8125rem;
-	font-weight: 600;
-	line-height: 1.25rem;
-}
 
 .navbar-brand-title {
 	font-size: 0.8125rem;
@@ -348,7 +319,7 @@ expand-and-fade is missed. */
 <script setup>
 import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Avatar, Button } from "frappe-ui";
+import { Avatar, Button, Dropdown } from "frappe-ui";
 import LucideIcon from "@/components/LucideIcon.vue";
 import AppTooltip from "@/components/AppTooltip.vue";
 import AuditorIcon from "@/components/AuditorIcon.vue";
@@ -359,6 +330,7 @@ import { sidebarCollapsed as pinnedCollapsed, sidebarHover, sidebarWidth } from 
 import { findModuleByRoute, findModuleByPageRoute, isSidebarModule } from "@/data/modules";
 import { session, logoutResource } from "@/data/session";
 import { openCommandPalette } from "@/data/commandPalette";
+import { currentTheme, toggleTheme } from "@/data/theme";
 import { assistantConfigResource, toggleAssistant } from "@/data/aiAssistant";
 import { useGravatarUrl } from "@/utils/gravatar";
 import { appConfigResource } from "@/data/appConfig";
@@ -422,8 +394,6 @@ const gravatarUrl = useGravatarUrl(userEmail);
 const avatarUrl = computed(() => session.user_image || gravatarUrl.value);
 
 const userName = computed(() => session.full_name || session.user || "");
-// Administrator's email is its own name - shown only once.
-const showEmail = computed(() => !!session.user && session.user !== userName.value);
 // "Administrator access" badge: whoever may edit Master Settings (System
 // Manager). Fetched once; get_app_config is cheap and not cache-keyed.
 const isAdmin = computed(() => !!appConfigResource.data?.can_manage_settings);
@@ -433,30 +403,41 @@ onMounted(() => {
 
 const profileMenuOptions = computed(() => [
 	{
-		key: "me",
 		group: userName.value,
-		items: [
-			{ label: "Profile Settings", icon: "lucide-user", onClick: openProfileSettings },
-			{
-				label: "Go to Desk",
-				icon: "lucide-layout-grid",
-				onClick: () => window.open("/app", "_self"),
-			},
-		],
-	},
-	{
-		group: "App",
 		hideLabel: true,
 		items: [
-			{ label: "Reload", icon: "lucide-rotate-cw", onClick: () => window.location.reload() },
-			{ label: "Clear Cache", icon: "lucide-trash-2", onClick: clearFrontendCache },
+			{
+				label: "Profile",
+				icon: "lucide-user-round",
+				onClick: () => openProfileSettings("profile"),
+			},
+			{
+				label: "Update Password",
+				icon: "lucide-lock-keyhole",
+				onClick: () => openProfileSettings("password"),
+			},
+			// Desk is for administrators only.
+			...(isAdmin.value
+				? [
+						{
+							label: "Switch to Desk",
+							icon: "lucide-monitor",
+							onClick: () => window.open("/app", "_self"),
+						},
+					]
+				: []),
 		],
 	},
 	{
 		group: "Account",
 		hideLabel: true,
 		items: [
-			{ label: "Logout", icon: "lucide-log-out", onClick: () => logoutResource.submit() },
+			{
+				label: "Logout",
+				icon: "lucide-log-out",
+				theme: "red",
+				onClick: () => logoutResource.submit(),
+			},
 		],
 	},
 ]);
@@ -543,18 +524,3 @@ const breadcrumbItems = computed(() => {
 });
 </script>
 
-<style>
-/* The account menu is portaled out of this component, so these rules
-can't be scoped. frappe-ui fixes every group-label row at h-7 (28px);
-the account header is taller, so let that one row size itself (it
-otherwise overflowed onto the items below), and give the menu a fixed,
-comfortable width so the header fits inside its padding. */
-[data-slot="group-label"]:has(> .account-header),
-[data-slot="group-label"]:has(.account-header) {
-	height: auto;
-	padding: 0 0 0.25rem;
-}
-.dropdown-content:has(.account-header) {
-	width: 16.5rem;
-}
-</style>

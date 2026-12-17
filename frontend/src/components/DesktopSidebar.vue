@@ -307,6 +307,7 @@ white row. */
 	flex-direction: column;
 	gap: 1px;
 	overflow-y: auto;
+	overflow-x: hidden;
 	overscroll-behavior: contain;
 	padding: 4px 10px 10px;
 }

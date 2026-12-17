@@ -7,6 +7,11 @@ import { ref } from 'vue'
 // always be mounted.
 export const profileModalOpen = ref(false)
 
-export function openProfileSettings() {
+// Tab the modal should land on when it opens ('profile' | 'password' | ...).
+export const profileModalTab = ref('profile')
+
+export function openProfileSettings(tab = 'profile') {
+  // Menu onClick handlers pass an event object; only a string is a tab.
+  profileModalTab.value = typeof tab === 'string' ? tab : 'profile'
   profileModalOpen.value = true
 }
