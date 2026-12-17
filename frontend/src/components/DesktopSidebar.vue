@@ -12,141 +12,147 @@
 		class="desk-sidebar-shell"
 		:style="{ width: collapsed ? SIDEBAR_RAIL_WIDTH : `${sidebarWidth}px` }"
 	>
-	<aside
-		class="desk-sidebar"
-		:class="{ collapsed, dragging }"
-		:style="{ width: collapsed ? SIDEBAR_RAIL_WIDTH : `${sidebarWidth}px` }"
-		:aria-label="collapsed ? 'Navigation (collapsed)' : 'Navigation'"
-		@pointerenter="onEnter"
-		@pointerleave="onLeave"
-	>
-		<div
-			v-if="!collapsed"
-			class="sb-resizer"
-			role="separator"
-			aria-orientation="vertical"
-			aria-label="Resize sidebar"
-			tabindex="0"
-			:aria-valuemin="SIDEBAR_MIN_W"
-			:aria-valuemax="SIDEBAR_MAX_W"
-			:aria-valuenow="sidebarWidth"
-			@pointerdown.prevent="startDrag"
-			@dblclick="setSidebarWidth(SIDEBAR_DEFAULT_W)"
-			@keydown.left.prevent="setSidebarWidth(sidebarWidth - 16)"
-			@keydown.right.prevent="setSidebarWidth(sidebarWidth + 16)"
-		/>
-		<nav class="sb-list" aria-label="Modules">
-			<template v-for="section in navSections" :key="section.key">
-				<div :class="section.key === 'help' ? 'sb-sticky' : 'sb-plain'">
-				<template v-if="section.key === HOME_KEY">
-					<RouterLink
-						:to="{ name: 'Home' }"
-						class="sb-row"
-						:class="{ active: route.name === 'Home' }"
-						:title="collapsed ? 'Home' : undefined"
-						:aria-current="route.name === 'Home' ? 'page' : undefined"
-					>
-						<LucideIcon name="house" class="sb-icon" />
-						<span v-if="!collapsed" class="sb-text">Home</span>
-					</RouterLink>
-
-				</template>
-				<template v-else>
-				<template v-for="e in section.entries" :key="e.key">
-					<RouterLink
-						v-if="e.kind === 'leaf'"
-						:to="e.to"
-						class="sb-row"
-						:class="{ active: e.isActive }"
-						:title="collapsed ? e.label : undefined"
-						:aria-current="e.isActive ? 'page' : undefined"
-					>
-						<LucideIcon :name="e.iconName" class="sb-icon" />
-						<span v-if="!collapsed" class="sb-text">{{ e.label }}</span>
-					</RouterLink>
-
-					<a
-						v-else-if="e.kind === 'external'"
-						:href="e.href"
-						target="_blank"
-						rel="noopener noreferrer"
-						class="sb-row"
-						:title="collapsed ? `${e.label} (opens in a new tab)` : undefined"
-					>
-						<LucideIcon :name="e.iconName" class="sb-icon" />
-						<template v-if="!collapsed">
-							<span class="sb-text">{{ e.label }}</span>
-							<LucideIcon name="arrow-up-right" class="sb-chevron" />
-						</template>
-					</a>
-
-					<div v-else>
-						<button
-							type="button"
-							class="sb-row"
-							:class="{ 'module-current': e.isActive, active: collapsed && e.isActive }"
-							:title="collapsed || truncates(e.label) ? e.label : undefined"
-							:aria-expanded="collapsed ? undefined : isOpen(e)"
-							@click="onGroup(e)"
-						>
-							<LucideIcon :name="e.iconName" class="sb-icon" />
-							<template v-if="!collapsed">
-								<span class="sb-text">{{ e.label }}</span>
-								<!-- Your page is inside this closed module -->
-								<span
-									v-if="e.isActive && !isOpen(e)"
-									class="sb-dot"
-									aria-hidden="true"
-								/>
-								<LucideIcon
-									name="chevron-right"
-									class="sb-chevron"
-									:class="{ open: isOpen(e) }"
-								/>
-							</template>
-						</button>
-						<div v-if="!collapsed && isOpen(e)" class="sb-sub">
+		<aside
+			class="desk-sidebar"
+			:class="{ collapsed, dragging }"
+			:style="{ width: collapsed ? SIDEBAR_RAIL_WIDTH : `${sidebarWidth}px` }"
+			:aria-label="collapsed ? 'Navigation (collapsed)' : 'Navigation'"
+			@pointerenter="onEnter"
+			@pointerleave="onLeave"
+		>
+			<div
+				v-if="!collapsed"
+				class="sb-resizer"
+				role="separator"
+				aria-orientation="vertical"
+				aria-label="Resize sidebar"
+				tabindex="0"
+				:aria-valuemin="SIDEBAR_MIN_W"
+				:aria-valuemax="SIDEBAR_MAX_W"
+				:aria-valuenow="sidebarWidth"
+				@pointerdown.prevent="startDrag"
+				@dblclick="setSidebarWidth(SIDEBAR_DEFAULT_W)"
+				@keydown.left.prevent="setSidebarWidth(sidebarWidth - 16)"
+				@keydown.right.prevent="setSidebarWidth(sidebarWidth + 16)"
+			/>
+			<nav class="sb-list" aria-label="Modules">
+				<template v-for="section in navSections" :key="section.key">
+					<div :class="section.key === 'help' ? 'sb-sticky' : 'sb-plain'">
+						<template v-if="section.key === HOME_KEY">
 							<RouterLink
-								v-for="it in e.items"
-								:key="it.label"
-								:to="it.to"
+								:to="{ name: 'Home' }"
 								class="sb-row"
-								:class="{ active: it.isActive }"
-								:title="truncates(it.label) ? it.label : undefined"
-								:aria-current="it.isActive ? 'page' : undefined"
+								:class="{ active: route.name === 'Home' }"
+								:title="collapsed ? 'Home' : undefined"
+								:aria-current="route.name === 'Home' ? 'page' : undefined"
 							>
-								<LucideIcon :name="it.iconName" class="sb-icon" />
-								<span class="sb-text">{{ it.label }}</span>
+								<LucideIcon name="house" class="sb-icon" />
+								<span v-if="!collapsed" class="sb-text">Home</span>
 							</RouterLink>
-						</div>
+						</template>
+						<template v-else>
+							<template v-for="e in section.entries" :key="e.key">
+								<RouterLink
+									v-if="e.kind === 'leaf'"
+									:to="e.to"
+									class="sb-row"
+									:class="{ active: e.isActive }"
+									:title="collapsed ? e.label : undefined"
+									:aria-current="e.isActive ? 'page' : undefined"
+								>
+									<LucideIcon :name="e.iconName" class="sb-icon" />
+									<span v-if="!collapsed" class="sb-text">{{ e.label }}</span>
+								</RouterLink>
+
+								<a
+									v-else-if="e.kind === 'external'"
+									:href="e.href"
+									target="_blank"
+									rel="noopener noreferrer"
+									class="sb-row"
+									:title="
+										collapsed ? `${e.label} (opens in a new tab)` : undefined
+									"
+								>
+									<LucideIcon :name="e.iconName" class="sb-icon" />
+									<template v-if="!collapsed">
+										<span class="sb-text">{{ e.label }}</span>
+										<LucideIcon name="arrow-up-right" class="sb-chevron" />
+									</template>
+								</a>
+
+								<div v-else>
+									<button
+										type="button"
+										class="sb-row"
+										:class="{
+											'module-current': e.isActive,
+											active: collapsed && e.isActive,
+										}"
+										:title="
+											collapsed || truncates(e.label) ? e.label : undefined
+										"
+										:aria-expanded="collapsed ? undefined : isOpen(e)"
+										@click="onGroup(e)"
+									>
+										<LucideIcon :name="e.iconName" class="sb-icon" />
+										<template v-if="!collapsed">
+											<span class="sb-text">{{ e.label }}</span>
+											<!-- Your page is inside this closed module -->
+											<span
+												v-if="e.isActive && !isOpen(e)"
+												class="sb-dot"
+												aria-hidden="true"
+											/>
+											<LucideIcon
+												name="chevron-right"
+												class="sb-chevron"
+												:class="{ open: isOpen(e) }"
+											/>
+										</template>
+									</button>
+									<div v-if="!collapsed && isOpen(e)" class="sb-sub">
+										<RouterLink
+											v-for="it in e.items"
+											:key="it.label"
+											:to="it.to"
+											class="sb-row"
+											:class="{ active: it.isActive }"
+											:title="truncates(it.label) ? it.label : undefined"
+											:aria-current="it.isActive ? 'page' : undefined"
+										>
+											<LucideIcon :name="it.iconName" class="sb-icon" />
+											<span class="sb-text">{{ it.label }}</span>
+										</RouterLink>
+									</div>
+								</div>
+							</template>
+						</template>
+						<!-- Divider closing the pinned Help block -->
+						<hr v-if="section.key === 'help'" class="sb-divider" />
 					</div>
 				</template>
-				</template>
-				<!-- Divider closing the pinned Help block -->
-				<hr v-if="section.key === 'help'" class="sb-divider" />
-				</div>
-			</template>
-		</nav>
+			</nav>
 
-		<div class="sb-foot">
-			<button
-				type="button"
-				class="sb-row sb-collapse"
-				:class="{ 'justify-center': collapsed }"
-				:aria-label="sidebarCollapsed ? 'Pin sidebar open' : 'Collapse sidebar'"
-				:title="collapsed ? 'Expand sidebar' : undefined"
-				@click="toggleSidebar"
-			>
-				<LucideIcon
-					:name="sidebarCollapsed ? 'panel-left-open' : 'panel-left-close'"
-					class="sb-icon"
-				/>
-				<span v-if="!collapsed" class="sb-text">{{
-					sidebarCollapsed ? "Pin open" : "Collapse"
-				}}</span>
-			</button>
-		</div>
-	</aside>
+			<div class="sb-foot">
+				<button
+					type="button"
+					class="sb-row sb-collapse"
+					:class="{ 'justify-center': collapsed }"
+					:aria-label="sidebarCollapsed ? 'Pin sidebar open' : 'Collapse sidebar'"
+					:title="collapsed ? 'Expand sidebar' : undefined"
+					@click="toggleSidebar"
+				>
+					<LucideIcon
+						:name="sidebarCollapsed ? 'panel-left-open' : 'panel-left-close'"
+						class="sb-icon"
+					/>
+					<span v-if="!collapsed" class="sb-text">{{
+						sidebarCollapsed ? "Pin open" : "Collapse"
+					}}</span>
+				</button>
+			</div>
+		</aside>
 	</div>
 </template>
 
@@ -330,7 +336,7 @@ scrollbar-width: thin is set, so opt this list out of it. */
 	gap: 8px;
 }
 .desk-sidebar .sb-label::after {
-	content: '';
+	content: "";
 	flex: 1;
 	height: 1px;
 	background: var(--hairline);

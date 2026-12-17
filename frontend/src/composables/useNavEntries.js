@@ -7,7 +7,9 @@ import { MODULE_GROUPS } from "@/data/moduleMenu";
 // external URL). Mirrors moduleMenu.js's openDirect.
 function directTarget(direct, label) {
 	if (direct.type === "Page")
-		return { to: { name: direct.page_route, query: label ? { tileLabel: label } : undefined } };
+		return {
+			to: { name: direct.page_route, query: label ? { tileLabel: label } : undefined },
+		};
 	if (direct.type === "DocType")
 		return { to: { name: "DoctypeList", params: { doctypeRoute: direct.route } } };
 	if (direct.type === "URL") return { href: direct.url };
@@ -45,7 +47,8 @@ export function useNavEntries() {
 					label: item.label || item.doctype_name,
 					iconName: item.icon || mod.icon || "file-text",
 					to: { name: "DoctypeList", params: { doctypeRoute: item.route } },
-					isActive: !!route.params.doctypeRoute && route.params.doctypeRoute === item.route,
+					isActive:
+						!!route.params.doctypeRoute && route.params.doctypeRoute === item.route,
 			  };
 	}
 

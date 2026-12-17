@@ -11,7 +11,7 @@
       open this block is exactly as wide as it. -->
 			<div
 				class="flex h-full flex-shrink-0 items-center"
-								:style="
+				:style="
 					sidebarCollapsed ? undefined : { width: `calc(${sidebarWidth}px - 1.25rem)` }
 				"
 			>
