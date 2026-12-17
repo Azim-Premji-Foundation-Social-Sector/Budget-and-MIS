@@ -3,10 +3,7 @@ set -e
 
 echo "Setting Up System Dependencies..."
 
-# redis repository
-curl -fsSL https://packages.redis.io/gpg | sudo gpg --dearmor -o /usr/share/keyrings/redis-archive-keyring.gpg
-echo "deb [signed-by=/usr/share/keyrings/redis-archive-keyring.gpg] https://packages.redis.io/deb $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/redis.list
-
+# redis comes from the distro archive: packages.redis.io now returns 403
 sudo apt update
 sudo apt install libcups2-dev redis mariadb-client
 
