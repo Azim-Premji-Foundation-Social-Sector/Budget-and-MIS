@@ -149,7 +149,7 @@
 				</div>
 				<BudgetActualDonutCard
 					large
-					class="max-w-[24rem]"
+					class="sm:max-w-[24rem]"
 					clickable
 					label="Budget vs Actuals"
 					icon="bar-chart-2"
