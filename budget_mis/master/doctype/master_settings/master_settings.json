@@ -5,12 +5,6 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "section_break_branding",
-  "app_title",
-  "column_break_branding",
-  "app_logo",
-  "fincial_year_details_section",
-  "current_financial_year",
   "section_break_ai",
   "ai_assistant_enabled",
   "ai_bot_name",
@@ -22,39 +16,6 @@
   "ai_api_key"
  ],
  "fields": [
-  {
-   "fieldname": "section_break_branding",
-   "fieldtype": "Section Break",
-   "label": "Branding"
-  },
-  {
-   "default": "Annual Budget MIS",
-   "description": "Shown on the login page and browser tab.",
-   "fieldname": "app_title",
-   "fieldtype": "Data",
-   "label": "App Title"
-  },
-  {
-   "fieldname": "column_break_branding",
-   "fieldtype": "Column Break"
-  },
-  {
-   "description": "Shown on the login page and browser tab favicon. Square image recommended.",
-   "fieldname": "app_logo",
-   "fieldtype": "Attach Image",
-   "label": "App Logo"
-  },
-  {
-   "fieldname": "fincial_year_details_section",
-   "fieldtype": "Section Break",
-   "label": "Fincial Year Details"
-  },
-  {
-   "fieldname": "current_financial_year",
-   "fieldtype": "Link",
-   "label": "Current Fincial Year",
-   "options": "Financial Year List"
-  },
   {
    "fieldname": "section_break_ai",
    "fieldtype": "Section Break",

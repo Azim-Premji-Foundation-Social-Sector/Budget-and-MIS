@@ -197,6 +197,16 @@ double-click queues a second job that races the first on the same cache key.
   already lazy-loaded through the router; never import a whole page
   component statically. Watch `yarn build`'s warnings about chunks over
   500 kB.
+- **The desktop menu is the only way to Home, Reload and Logout from the top
+  bar.** `TopNavbar.vue`'s three-line button opens a side panel (account
+  header, Dashboard (the Home page), module groups separated by divider lines, Reload, Logout).
+  A new module needs a group in `MODULE_GROUPS` (`data/moduleMenu.js`) to
+  show up, and an `isActive()` on its item so the current page is
+  highlighted. Don't put theme, Profile Settings or Clear Cache back without
+  asking: they were removed on purpose (phones keep them).
+- **A new Lucide icon must be added to `src/assets/lucide-icon-subset.json`.**
+  `LucideIcon.vue` renders only the names in that file; an unknown name
+  silently draws nothing (the menu button's `menu` icon was missing at first).
 - **Use `call` from `@/data/decrypt`, not frappe-ui's.** It decrypts the
   encrypted responses.
 - **Number formats:** `formatCr` / `formatINR` (`data/budgetTotals.js`)
@@ -318,3 +328,14 @@ and scope explicitly.
 - **CI** pins actions to their latest major (`gh release view --repo
   <owner>/<repo>`). Pass `github.event.*` values to `run:` steps through
   `env:`, never inline `${{ }}`.
+
+## MCP route (`/api/v2/mcp`)
+
+   **Frappe 16's MCP endpoint (`/api/v2/mcp`)** is a third dispatch route: its
+   `call_method` tool replaces `form_dict` with the tool args (no `cmd`) and calls
+   `v2.handle_rpc_call` itself, so the URL never names the method.
+   `_requested_method_path()` therefore reads `params.arguments.method` from the
+   JSON-RPC body, and for any MCP request whose target can't be named it fails
+   closed (`is_direct_http_call` is True for every endpoint). Covered by
+   `TestMcpRouteIsScoped` in `tests/test_security_scoping.py`. Any new Frappe route
+   that dispatches whitelisted methods without `cmd` needs the same treatment.

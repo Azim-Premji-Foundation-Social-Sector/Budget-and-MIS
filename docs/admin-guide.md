@@ -164,7 +164,7 @@ Actuals Call Log** to see what each sync did. Details:
 ## Support (Helpdesk)
 
 Users raise problems through **Help & Support**, which opens the TFSS
-Helpdesk (`tech4socialsector.azimpremjifoundation.org/helpdesk`) in a new
+Helpdesk (`tfss.azimpremjifoundation.org/helpdesk`) in a new
 tab. The in-app User Guide's *Help & Support* topic walks through raising
 a ticket with screenshots. For this app, tickets use the project
 **Budget & MIS - Foundation**, with a category of APP, Dashboard or

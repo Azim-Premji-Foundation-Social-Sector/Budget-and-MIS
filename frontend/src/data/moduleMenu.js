@@ -5,6 +5,7 @@
 import { computed } from "vue";
 import { useRouter } from "vue-router";
 import { modulesResource, isSidebarModule } from "@/data/modules";
+import { activeModule } from "@/data/activeModule";
 
 // Groups keyed by App Module Setting name; within a group, modules keep
 // their own Sort Order. A module not listed in any group is not shown - add
@@ -88,6 +89,7 @@ export function useModuleMenu() {
 					label: mod.label,
 					icon: mod.icon,
 					onClick: () => openItem(mod.doctypes?.[0]),
+					isActive: () => activeModule.value?.name === mod.name,
 				});
 				continue;
 			}
@@ -103,6 +105,13 @@ export function useModuleMenu() {
 				icon: mod.icon,
 				external: mod.direct.type === "URL",
 				onClick: () => openDirect(mod.direct, mod.label),
+				isActive: () => {
+					const r = router.currentRoute.value;
+					const d = mod.direct;
+					if (d.type === "Page") return r.name === d.page_route;
+					if (d.type === "DocType") return r.params?.doctypeRoute === d.route;
+					return false;
+				},
 			});
 		}
 		return out;

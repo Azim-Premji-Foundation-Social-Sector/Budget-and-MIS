@@ -1,5 +1,5 @@
 """Dynamic PWA manifest and icons for the Vue frontend: served from
-Master Settings.app_title/app_logo (resized on request by get_pwa_icon
+Website Settings.app_name/app_logo (resized on request by get_pwa_icon
 below) instead of the static PNGs a build-time tool would bake in - so a
 PWA install picks up whatever branding is actually configured, not
 whatever was uploaded when the app was last built. Most phones only fetch
@@ -14,15 +14,17 @@ import frappe
 from frappe.utils.file_manager import get_file_path
 from PIL import Image
 
+from budget_mis.api.branding import get_branding
+from budget_mis.api.response_crypto import whitelist
+
 PWA_ICON_SIZES = [64, 192, 512]
 
 
 # Reviewed: public by design (manifest/icon are fetched before sign-in); returns only branding.
-@frappe.whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
+@whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
 def get_pwa_manifest():
-	settings = frappe.get_single("Master Settings")
-	app_name = settings.app_title or "Budget MIS"
-	icon_version = _app_logo_cache_key(settings.app_logo)
+	app_name, app_logo = get_branding("Budget MIS")
+	icon_version = _app_logo_cache_key(app_logo)
 
 	icons = [
 		{
@@ -70,9 +72,9 @@ def _app_logo_cache_key(app_logo):
 
 
 # Reviewed: public by design (manifest/icon are fetched before sign-in); returns only branding.
-@frappe.whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
+@whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
 def get_pwa_icon(size: str | int | None = "512", maskable: str | int | bool | None = None):
-	"""Resize Master Settings.app_logo into a square PNG at the requested
+	"""Resize Website Settings.app_logo into a square PNG at the requested
 	size for the PWA manifest (see get_pwa_manifest) - phones expect
 	specific icon sizes in specific formats, so the raw uploaded logo
 	(whatever aspect ratio/format an admin uploaded) can't be linked
@@ -84,12 +86,12 @@ def get_pwa_icon(size: str | int | None = "512", maskable: str | int | bool | No
 		size = min(PWA_ICON_SIZES, key=lambda s: abs(s - size))
 	is_maskable = frappe.utils.cint(maskable) == 1
 
-	settings = frappe.get_single("Master Settings")
-	cache_key = f"pwa-icon:{_app_logo_cache_key(settings.app_logo)}:{size}:{int(is_maskable)}"
+	_, app_logo = get_branding()
+	cache_key = f"pwa-icon:{_app_logo_cache_key(app_logo)}:{size}:{int(is_maskable)}"
 	cached = frappe.cache().get_value(cache_key)
 
 	if cached is None:
-		cached = _render_pwa_icon(settings.app_logo, size, is_maskable)
+		cached = _render_pwa_icon(app_logo, size, is_maskable)
 		frappe.cache().set_value(cache_key, cached, expires_in_sec=3600)
 
 	frappe.response["type"] = "download"
@@ -107,7 +109,7 @@ def _render_pwa_icon(app_logo, size, is_maskable):
 				source = Image.open(f)
 				source.load()
 		except Exception:
-			frappe.log_error(title="PWA icon: failed to read Master Settings.app_logo")
+			frappe.log_error(title="PWA icon: failed to read Website Settings.app_logo")
 			source = None
 
 	if source is None:

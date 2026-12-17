@@ -4,7 +4,7 @@ import frappe
 from frappe import _
 
 from budget_mis.api.helper import normalize, to_number
-from budget_mis.api.response_crypto import is_direct_http_call, require_login
+from budget_mis.api.response_crypto import is_direct_http_call, require_login, whitelist
 from budget_mis.utils import get_allowed_units, guest_api, require_unit_access
 
 # Process-local caches for two Expenses-derived lookups get_budget_ytd_by_
@@ -982,7 +982,7 @@ def _write_budget_sheet(wb, sheet_title, data, financial_year, first_sheet=False
 
 
 # Builds the Budget Summary Excel workbook (one consolidated sheet, plus one sheet per cost-center/location combo when specific units are selected).
-@frappe.whitelist()
+@whitelist()
 def export_phase_sheet_excel(
 	financial_year: str | int | None = None,
 	units: str | list | None = None,

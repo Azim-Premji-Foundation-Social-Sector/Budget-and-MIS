@@ -42,16 +42,18 @@ import frappe
 import xlsxwriter
 from frappe.utils import nowdate
 
+from budget_mis.api.financial_year import current_financial_year
+from budget_mis.api.response_crypto import whitelist
 from budget_mis.utils import is_finance_admin
 
 
 # Exposes is_finance_admin() as a boolean the Vue page can branch on directly, instead of re-deriving the admin role check client-side the way the legacy Desk page's JS used to.
-@frappe.whitelist()
+@whitelist()
 def is_import_template_admin():
 	return bool(is_finance_admin())
 
 
-@frappe.whitelist()
+@whitelist()
 def has_import_template_linked(user: str | None = None):
 	current_user = frappe.session.user
 	user = user or current_user
@@ -67,7 +69,7 @@ def has_import_template_linked(user: str | None = None):
 	return bool(import_template_id)
 
 
-@frappe.whitelist(methods=["POST"])
+@whitelist(methods=["POST"])
 def start_budget_template_generation(entity_data: str | dict | list | None = None):
 	user = frappe.session.user
 
@@ -125,7 +127,7 @@ def generate_budget_template(user=None, entity_data=None):
 
 	template_items = import_template.import_template_item_list
 
-	financial_year = frappe.db.get_single_value("Master Settings", "current_financial_year")
+	financial_year = current_financial_year()
 
 	# ── Decide mappings source ─────────────────────────────
 	if entity_data:
@@ -266,7 +268,7 @@ def generate_budget_template(user=None, entity_data=None):
 	frappe.cache().set_value(f"budget_template_{user}", tmp.name, expires_in_sec=3600)
 
 
-@frappe.whitelist()
+@whitelist()
 def download_generated_template(user: str | None = None):
 	# Must accept and use the SAME `user` the frontend passes as a query
 	# param (confirmed: frontend/src/data/budgetImportTemplate.js always

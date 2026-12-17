@@ -53,16 +53,28 @@ The design follows the Janadhikara app's header.
   module's first item (the same place its Home tile opens). The list label
   is the sidebar's label for that DocType. Hidden on Home.
 - **Right side:** Search (opens the command palette, also Ctrl/Cmd+K),
-  theme toggle, the Budi button (only when the assistant is enabled), and
-  the account menu.
-- **Account menu:** the trigger is a pill with the picture, first name
-  and a chevron. The menu is a frappe-ui `Dropdown` with groups. The first
-  group's `#group-label` slot is a tinted header with the picture, name,
-  email and an access badge (*Administrator access* when
-  `get_app_config.can_manage_settings`, otherwise *Finance user*); then Profile
-  Settings and Go to Desk; Reload and Clear Cache; Logout. The sidebar
-  footer has the same items (`AppSidebar.vue`'s `profileMenuOptions`) -
-  keep both in step.
+  the Budi button (only when the assistant is enabled), and the **menu
+  button** (three lines, `lucide-menu`) at the far right.
+- **Menu panel:** one right-hand side panel (`modulesOpen`) replaces the old
+  Modules button, account pill and theme toggle. It slides in from the right
+  over a dimmed page; outside click, Esc, a route change or choosing an
+  entry closes it. Top to bottom: a header (picture, name, access line from
+  `get_app_config.can_manage_settings` - *Administrator access* or *Finance
+  user* - and a close button); **Dashboard** (the Home page); then every module group from
+  `useModuleMenu()` as headings with a divider line between groups; then a
+  footer with **Reload** and **Logout** (`accountActions`). The page you are
+  on gets `.menu-row-active` (accent fill and a left bar, `aria-current="page"`).
+  The theme switch, Profile Settings, Go to Desk and Clear Cache are no
+  longer in the desktop bar (phones keep them in the Profile sheet); the
+  sidebar footer's own account menu (`AppSidebar.vue`) is unchanged.
+- **Active entry:** each item from `useModuleMenu()` carries an
+  `isActive()` (`data/moduleMenu.js`): a sidebar module matches
+  `activeModule`, a direct page matches `route.name === page_route`, a direct
+  DocType list matches `route.params.doctypeRoute`. A new kind of entry needs
+  its own `isActive`.
+- **Icons:** `LucideIcon` only knows the names in
+  `src/assets/lucide-icon-subset.json`. Add a new icon's nodes there
+  (`menu` was added for this button), or it renders nothing.
 
 ## The Home page
 
