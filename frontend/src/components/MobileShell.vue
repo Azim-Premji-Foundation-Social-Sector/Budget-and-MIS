@@ -41,7 +41,9 @@
     widest child"), so a table wider than the viewport stretches this main
     element - and the page itself - instead of staying put and letting
     .fc-scroll-wrapper's own overflow-x:auto handle the excess width. -->
-		<main class="min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-4 pb-20">
+		<main
+			class="min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
+		>
 			<slot />
 		</main>
 
