@@ -424,7 +424,7 @@ const profileMenuOptions = computed(() => [
 							icon: "lucide-monitor",
 							onClick: () => window.open("/app", "_self"),
 						},
-					]
+				  ]
 				: []),
 		],
 	},
@@ -523,4 +523,3 @@ const breadcrumbItems = computed(() => {
 	return mod ? [home, mod, { label: title.value }] : [home, { label: title.value }];
 });
 </script>
-
