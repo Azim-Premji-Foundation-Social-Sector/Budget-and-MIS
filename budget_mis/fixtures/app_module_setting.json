@@ -129,14 +129,6 @@
     "route": null
    },
    {
-    "doctype_name": "Finance user access",
-    "icon": "user-check",
-    "item_type": "DocType",
-    "label": "Finance User Access",
-    "page_route": null,
-    "route": null
-   },
-   {
     "doctype_name": "AI Assistant Guide",
     "icon": "message-circle",
     "item_type": "DocType",
@@ -157,7 +149,7 @@
   "icon": "database",
   "is_sidebar_module": 1,
   "label": "Settings & Master Data",
-  "modified": "2026-11-03 09:01:42.938713",
+  "modified": "2026-12-18 12:00:00.000000",
   "module_name": "budget_master",
   "name": "budget_master",
   "restrict_by_role": 1,
@@ -423,5 +415,46 @@
   "restrict_by_role": 0,
   "roles": [],
   "sort_order": 9
+ },
+ {
+  "direct_doctype_name": null,
+  "direct_item_type": null,
+  "direct_page_route": null,
+  "direct_route": null,
+  "direct_url": null,
+  "docstatus": 0,
+  "doctype": "App Module Setting",
+  "doctypes": [
+   {
+    "doctype_name": "User",
+    "icon": "users",
+    "item_type": "DocType",
+    "label": "Users",
+    "page_route": null,
+    "route": null
+   },
+   {
+    "doctype_name": "Finance user access",
+    "icon": "user-check",
+    "item_type": "DocType",
+    "label": "Finance User Access",
+    "page_route": null,
+    "route": null
+   }
+  ],
+  "enabled": 1,
+  "icon": "users",
+  "is_sidebar_module": 1,
+  "label": "Users & Access",
+  "modified": "2026-12-18 12:00:00.000000",
+  "module_name": "users_access",
+  "name": "users_access",
+  "restrict_by_role": 1,
+  "roles": [
+   {
+    "role": "System Manager"
+   }
+  ],
+  "sort_order": 13
  }
 ]

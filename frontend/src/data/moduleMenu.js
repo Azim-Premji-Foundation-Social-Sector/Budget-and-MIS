@@ -30,7 +30,13 @@ export const MODULE_GROUPS = [
 	{
 		key: "admin",
 		label: "Administration",
-		modules: ["erp_actuals", "combination_reconciliation", "data_import", "budget_master"],
+		modules: [
+			"erp_actuals",
+			"combination_reconciliation",
+			"data_import",
+			"budget_master",
+			"users_access",
+		],
 	},
 	{ key: "help", label: "Help", modules: ["user_guide", "help_support"] },
 ];
@@ -48,6 +54,7 @@ export const MODULE_BLURBS = {
 	data_import: "Bulk-import records",
 	combination_reconciliation: "Find unmapped spending",
 	budget_master: "Units, cost centers and more",
+	users_access: "Users and their data access",
 	user_guide: "How every page works",
 	help_support: "Raise a support ticket",
 };
