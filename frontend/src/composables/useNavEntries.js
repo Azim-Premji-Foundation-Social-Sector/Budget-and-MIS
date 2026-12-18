@@ -67,8 +67,9 @@ export function useNavEntries() {
 		}
 		const direct = mod.direct;
 		if (!direct) return null;
-		// The Dashboard is Home now (a separate row above the sections).
-		if (direct.type === "Page" && direct.page_route === "BudgetDashboard") return null;
+		// The Dashboard is Home now (a separate row above the sections). A
+		// role whose Dashboard opens Budget vs Actual already has that item.
+		if (mod.name === "budget_dashboard") return null;
 		const target = directTarget(direct, mod.label);
 		if (!target) return null;
 		return {
@@ -81,16 +82,36 @@ export function useNavEntries() {
 		};
 	}
 
+	// A section marked `folder` (Reports) folds its single-page rows into one
+	// accordion folder, the way a sidebar module's pages are grouped.
+	function asFolder(g, entries) {
+		const items = entries.filter((e) => e.kind === "leaf");
+		if (items.length < 2 || items.length !== entries.length) return entries;
+		return [
+			{
+				kind: "group",
+				key: "section-" + g.key,
+				label: g.label,
+				iconName: g.folder.icon || "folder",
+				items,
+				isActive: items.some((i) => i.isActive),
+			},
+		];
+	}
+
 	const allSections = computed(() => {
 		const mods = modulesResource.data || [];
-		return MODULE_GROUPS.map((g) => ({
-			key: g.key,
-			label: g.label,
-			entries: mods
+		return MODULE_GROUPS.map((g) => {
+			const entries = mods
 				.filter((m) => g.modules.includes(m.name))
 				.map(toEntry)
-				.filter(Boolean),
-		})).filter((s) => s.entries.length);
+				.filter(Boolean);
+			return {
+				key: g.key,
+				label: g.label,
+				entries: g.folder ? asFolder(g, entries) : entries,
+			};
+		}).filter((s) => s.entries.length);
 	});
 
 	// Help (User Guide, Help & Support) is pinned above everything else.

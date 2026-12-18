@@ -14,6 +14,9 @@ export const MODULE_GROUPS = [
 	{
 		key: "reports",
 		label: "Reports",
+		// The desktop sidebar shows this section as one folder (like a
+		// sidebar module) instead of a row per report.
+		folder: { icon: "chart-column" },
 		modules: [
 			"budget_dashboard",
 			"budget_summary",
@@ -23,14 +26,21 @@ export const MODULE_GROUPS = [
 		],
 	},
 	{
-		key: "budget",
-		label: "Budget Planning",
-		modules: ["budget_import_template", "budget_import_upload"],
+		key: "tools",
+		label: "Tools",
+		folder: { icon: "wrench" },
+		modules: ["budget_import_template", "budget_import_upload", "data_import"],
+	},
+	{
+		key: "erp_check",
+		label: "ERP Data Check",
+		folder: { icon: "database-zap" },
+		modules: ["erp_actuals", "combination_reconciliation"],
 	},
 	{
 		key: "admin",
 		label: "Administration",
-		modules: ["erp_actuals", "combination_reconciliation", "data_import", "budget_master"],
+		modules: ["budget_master", "users_access"],
 	},
 	{ key: "help", label: "Help", modules: ["user_guide", "help_support"] },
 ];
@@ -48,6 +58,7 @@ export const MODULE_BLURBS = {
 	data_import: "Bulk-import records",
 	combination_reconciliation: "Find unmapped spending",
 	budget_master: "Units, cost centers and more",
+	users_access: "Users and their data access",
 	user_guide: "How every page works",
 	help_support: "Raise a support ticket",
 };
@@ -94,10 +105,9 @@ export function useModuleMenu() {
 				continue;
 			}
 			if (!mod.direct) continue;
-			// The Dashboard is the Home page now. It stays listed only where a
-			// role's Dashboard opens another page.
-			if (mod.direct.type === "Page" && mod.direct.page_route === "BudgetDashboard")
-				continue;
+			// The Dashboard is the Home page now, never a menu item - not even
+			// where a role's Dashboard opens Budget vs Actual, which has its own.
+			if (mod.name === "budget_dashboard") continue;
 			out.push({
 				key: "direct-" + mod.name,
 				name: mod.name,
