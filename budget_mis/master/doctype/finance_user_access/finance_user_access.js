@@ -17,6 +17,11 @@ frappe.ui.form.on("Finance user access", {
 		});
 	},
 
+	refresh: function (frm) {
+		if (frm.is_new() || !frm.doc.user) return;
+		frm.add_custom_button(__("Effective Access"), () => show_effective_access(frm));
+	},
+
 	import_template_id: function (frm) {
 		if (frm.doc.import_template_id) {
 			frm.clear_table("useraccess_child_table");
@@ -45,3 +50,50 @@ frappe.ui.form.on("Finance user access", {
 		}
 	},
 });
+
+// What this user can actually see once Unit, Mapping, Number Card and
+// inherited-user grants are combined (saved values only).
+function show_effective_access(frm) {
+	frappe.call({
+		method: "budget_mis.master.doctype.finance_user_access.finance_user_access.get_effective_access",
+		args: { user: frm.doc.user },
+		callback: function (r) {
+			const data = r.message || {};
+			let html;
+			if (data.unrestricted) {
+				html = `<p>${__("This user is a Finance admin and can see everything.")}</p>`;
+			} else {
+				const c = data.counts || {};
+				const rows = (data.units || [])
+					.map(
+						(u) =>
+							`<tr><td>${frappe.utils.escape_html(
+								u.unit
+							)}</td><td>${frappe.utils.escape_html(u.description)}</td></tr>`
+					)
+					.join("");
+				html = `
+					<p>${__("Based on saved values. Save first to include unsaved changes.")}</p>
+					<table class="table table-bordered table-sm">
+						<tr><th>${__("Units")}</th><td>${c.unit || 0}</td></tr>
+						<tr><th>${__("Cost Centers (budget)")}</th><td>${c.cost_center || 0}</td></tr>
+						<tr><th>${__("Location Codes (budget)")}</th><td>${c.location_code || 0}</td></tr>
+						<tr><th>${__("Cost Centers (actuals, ERP)")}</th><td>${c.cost_center_erp || 0}</td></tr>
+						<tr><th>${__("Location Codes (actuals, ERP)")}</th><td>${c.location_code_erp || 0}</td></tr>
+					</table>
+					${
+						rows
+							? `<table class="table table-bordered table-sm"><tr><th>${__(
+									"Unit"
+							  )}</th><th>${__("Description")}</th></tr>${rows}</table>`
+							: `<p>${__("No access granted.")}</p>`
+					}`;
+			}
+			frappe.msgprint({
+				title: __("Effective Access: {0}", [frm.doc.user]),
+				message: html,
+				wide: true,
+			});
+		},
+	});
+}

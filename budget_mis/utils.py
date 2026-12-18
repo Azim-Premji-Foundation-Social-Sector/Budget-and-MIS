@@ -55,62 +55,279 @@ def is_finance_admin(user=None):
 	return "System Manager" in roles or "Finance MIS Admin" in roles
 
 
-def get_allowed_units(user=None):
-	"""Units the given user (default: current session user) may access via
-	their Finance user access mapping. Returns None for admins, meaning
-	"no restriction" — callers should treat None as unscoped access."""
+# ---------------------------------------------------------------------------
+# User access scope
+#
+# A user's access is the union of four kinds of grant on their Finance user
+# access doc(s):
+#   1. units               - every Cost Center (set_id) and Location Code
+#                            (unit) of each Unit, resolved live
+#   2. mapping             - explicit Cost Center + Location Code rows
+#   3. number_cards        - every row of each Overview number cards settings
+#                            card (Card Mapping cards followed recursively),
+#                            honouring each row's reference_for flag
+#   4. inherit_from_users  - everything those users can access, followed
+#                            transitively (cycles ignored)
+#
+# The result is five flat sets (units, cost_center, location_code,
+# cost_center_erp, location_code_erp), which the get_allowed_* functions
+# below return. NOTE: they are independent sets, not (cost center, location)
+# pairs - granting (CC-A, Loc-X) and (CC-B, Loc-Y) also lets CC-A + Loc-Y
+# through any filter that checks the sets separately. Pre-existing behaviour,
+# tracked as a follow-up.
+#
+# Cached per user in Redis; clear_user_access_scope_cache (hooks.py
+# doc_events) drops every user's entry whenever any input changes - an
+# inherited user's or a card's change affects other users too.
+# ---------------------------------------------------------------------------
+
+_ACCESS_SCOPE_CACHE_PREFIX = "budget_mis:user_access_scope:"
+_ACCESS_SCOPE_TTL_SEC = 600
+_SCOPE_FIELDS = ("unit", "cost_center", "location_code", "cost_center_erp", "location_code_erp")
+
+
+def clear_user_access_scope_cache(doc=None, method=None, *args, **kwargs):
+	"""doc_events target (hooks.py) for every doctype the access scope is
+	built from. Clears all users, not just doc.user: through inheritance,
+	number cards and Unit membership, one change can affect anyone."""
+	frappe.cache().delete_keys(_ACCESS_SCOPE_CACHE_PREFIX)
+
+
+def get_user_access_scope(user=None):
+	"""The given user's (default: session user) effective access as
+	{field: set()} for each of _SCOPE_FIELDS. None for admins (unscoped)."""
 	user = user or frappe.session.user
 	if is_finance_admin(user):
 		return None
+	key = f"{_ACCESS_SCOPE_CACHE_PREFIX}{user}"
+	cached = frappe.cache().get_value(key)
+	if cached is None:
+		cached = {f: sorted(v) for f, v in _resolve_access_scope(user).items()}
+		frappe.cache().set_value(key, cached, expires_in_sec=_ACCESS_SCOPE_TTL_SEC)
+	# Fresh sets every call: callers may mutate what they get back.
+	return {f: set(cached.get(f) or ()) for f in _SCOPE_FIELDS}
 
-	finance_docs = frappe.get_all("Finance user access", filters={"user": user}, fields=["name"])
 
-	allowed_units = set()
-	for finance in finance_docs:
-		doc = frappe.get_doc("Finance user access", finance.name)
+def _resolve_access_scope(user):
+	"""Uncached build of get_user_access_scope. Ignores the user's roles:
+	inheriting from an admin gives their configured grants, not admin."""
+	scope = {f: set() for f in _SCOPE_FIELDS}
+	unit_members = {}
+	card_rows = {}
+	_collect_user_grants(user, scope, set(), unit_members, card_rows)
+	return scope
+
+
+def _collect_user_grants(user, scope, visited_users, unit_members, card_rows):
+	if not user or user in visited_users:
+		return
+	visited_users.add(user)
+
+	for name in frappe.get_all("Finance user access", filters={"user": user}, pluck="name"):
+		doc = frappe.get_doc("Finance user access", name)
+
+		# Same rule as a card row: a row with a Unit but no Cost Center (or
+		# no Location Code) grants all of that Unit's.
 		for row in doc.mapping:
-			if row.unit:
-				allowed_units.add(row.unit)
+			_add_card_row(scope, row, unit_members)
 
-	return allowed_units
+		for row in doc.get("units") or []:
+			if row.unit:
+				_add_whole_unit(scope, row.unit, unit_members, budget=True, actual=True)
+
+		for row in doc.get("number_cards") or []:
+			if row.number_card:
+				for card_row in _number_card_rows(row.number_card, card_rows):
+					_add_card_row(scope, card_row, unit_members)
+
+		for row in doc.get("inherit_from_users") or []:
+			_collect_user_grants(row.user, scope, visited_users, unit_members, card_rows)
+
+
+def _get_unit_members(unit, unit_members):
+	"""{"cost_centers": [(name, erp)], "locations": [(name, erp)]} for a
+	Unit, memoised for one resolve."""
+	if unit not in unit_members:
+		unit_members[unit] = {
+			"cost_centers": [
+				(r.name, r.cost_center)
+				for r in frappe.get_all(
+					"Cost Center", filters={"set_id": unit}, fields=["name", "cost_center"]
+				)
+			],
+			"locations": [
+				(r.name, r.location_code)
+				for r in frappe.get_all(
+					"Location Code", filters={"unit": unit}, fields=["name", "location_code"]
+				)
+			],
+		}
+	return unit_members[unit]
+
+
+def _add_pairs(scope, pairs, name_field, erp_field, budget, actual):
+	# str(): Cost Center / Location Code are autoincrement, so get_all returns
+	# int names while Link fields (mapping rows, request params) hold strings.
+	for name, erp in pairs:
+		if budget and name:
+			scope[name_field].add(str(name))
+		if actual and erp:
+			scope[erp_field].add(str(erp))
+
+
+def _add_whole_unit(scope, unit, unit_members, budget, actual):
+	scope["unit"].add(unit)
+	members = _get_unit_members(unit, unit_members)
+	_add_pairs(scope, members["cost_centers"], "cost_center", "cost_center_erp", budget, actual)
+	_add_pairs(scope, members["locations"], "location_code", "location_code_erp", budget, actual)
+
+
+def _add_card_row(scope, row, unit_members):
+	"""One card grouping row. reference_for decides the side: doc names for
+	Budget, ERP codes for Actual. A row with no Cost Center (or no Location
+	Code) matches any of the Unit's on the card, so it grants all of them."""
+	ref = (row.get("reference_for") or "Both").strip()
+	budget = ref in ("Budget", "Both")
+	actual = ref in ("Actual", "Both")
+	unit = row.get("unit")
+	if unit:
+		scope["unit"].add(unit)
+
+	if row.get("cost_center"):
+		_add_pairs(
+			scope,
+			[(row.cost_center, row.get("cost_center_erp"))],
+			"cost_center",
+			"cost_center_erp",
+			budget,
+			actual,
+		)
+	elif unit:
+		_add_pairs(
+			scope,
+			_get_unit_members(unit, unit_members)["cost_centers"],
+			"cost_center",
+			"cost_center_erp",
+			budget,
+			actual,
+		)
+
+	if row.get("location_code"):
+		_add_pairs(
+			scope,
+			[(row.location_code, row.get("location_code_erp"))],
+			"location_code",
+			"location_code_erp",
+			budget,
+			actual,
+		)
+	elif unit:
+		_add_pairs(
+			scope,
+			_get_unit_members(unit, unit_members)["locations"],
+			"location_code",
+			"location_code_erp",
+			budget,
+			actual,
+		)
+
+
+def _number_card_rows(card_name, card_rows, _visited=None):
+	"""Raw cost_centre_and_location_code_grouping rows of a card, with
+	"Define by Card Mapping" sub-cards followed recursively (same walk as
+	number_card_settings.resolve_grouped_units, but keeping each row's
+	empty fields and reference_for so _add_card_row can tell "not set"
+	from "excluded by the flag"). Memoised per resolve; cycles skipped."""
+	card_name = str(card_name)
+	if card_name in card_rows:
+		return card_rows[card_name]
+	_visited = _visited or set()
+	if card_name in _visited or not frappe.db.exists("Overview number cards settings", card_name):
+		return []
+	_visited = _visited | {card_name}
+
+	doc = frappe.get_doc("Overview number cards settings", card_name)
+	rows = []
+	if doc.type == "Define by Card Mapping":
+		for sub in doc.sub_items:
+			if sub.sub_setting:
+				rows.extend(_number_card_rows(sub.sub_setting, card_rows, _visited))
+	else:
+		for row in doc.cost_centre_and_location_code_grouping:
+			if row.unit or row.cost_center or row.location_code:
+				rows.append(
+					frappe._dict(
+						unit=row.unit,
+						cost_center=row.cost_center,
+						cost_center_erp=row.cost_center_erp,
+						location_code=row.location_code,
+						location_code_erp=row.location_code_erp,
+						reference_for=row.reference_for,
+					)
+				)
+	card_rows[card_name] = rows
+	return rows
+
+
+NO_ACCESS = "__no_access__"
+
+
+def _split_values(value):
+	if not value:
+		return []
+	if isinstance(value, str):
+		return [v.strip() for v in value.split(",") if v.strip()]
+	return [str(v).strip() for v in value if v and str(v).strip()]
+
+
+def narrow_to_user_access(cost_center=None, location_code=None, erp_cost_center=None, erp_location=None):
+	"""Narrow a report request's Cost Center / Location Code filters (doc
+	names, and their ERP-code forms) to what the session user was granted.
+	Scoping by Unit alone let a user granted one Cost Center + Location see
+	their whole Unit. For each filter: requested values are cut down to the
+	allowed ones; nothing requested means all allowed ones. An empty result
+	becomes NO_ACCESS, a value no record has, so that side matches nothing
+	(never "" - reports read an empty filter as "match any").
+
+	Returns the four values as comma-joined strings, unchanged for admins.
+	Call it only on a direct HTTP call, before building any cache key."""
+	values = (cost_center, location_code, erp_cost_center, erp_location)
+	scope = get_user_access_scope()
+	if scope is None:
+		return values
+	narrowed = []
+	for value, field in zip(
+		values, ("cost_center", "location_code", "cost_center_erp", "location_code_erp"), strict=True
+	):
+		allowed = scope[field]
+		requested = _split_values(value)
+		kept = [v for v in requested if v in allowed] if requested else sorted(allowed)
+		narrowed.append(",".join(kept) if kept else NO_ACCESS)
+	return tuple(narrowed)
 
 
 def _get_allowed_values(user, field):
-	"""Shared walk of the current user's Finance user access mapping rows,
-	collecting one field's values (cost_center/location_code) - same
-	fetch-once-per-call shape as get_allowed_units, just generalized so
-	get_allowed_cost_centers/get_allowed_location_codes below don't each
-	re-walk the same doc rows with their own copy of this loop (the
-	previous api/filter_options.py functions each did exactly that, inline,
-	6 separate times)."""
-	user = user or frappe.session.user
-	if is_finance_admin(user):
-		return None
+	scope = get_user_access_scope(user)
+	return None if scope is None else scope[field]
 
-	finance_docs = frappe.get_all("Finance user access", filters={"user": user}, fields=["name"])
 
-	allowed = set()
-	for finance in finance_docs:
-		doc = frappe.get_doc("Finance user access", finance.name)
-		for row in doc.mapping:
-			value = getattr(row, field, None)
-			if value:
-				allowed.add(value)
-
-	return allowed
+def get_allowed_units(user=None):
+	"""Units the given user (default: current session user) may access via
+	their Finance user access grants (see get_user_access_scope). Returns
+	None for admins, meaning "no restriction" — callers should treat None
+	as unscoped access, and an empty set as no access at all."""
+	return _get_allowed_values(user, "unit")
 
 
 def get_allowed_cost_centers(user=None):
-	"""Cost Center doc names the given user may access via their Finance
-	user access mapping. Returns None for admins (unscoped), same
-	convention as get_allowed_units."""
+	"""Cost Center doc names the given user may access. Returns None for
+	admins (unscoped), same convention as get_allowed_units."""
 	return _get_allowed_values(user, "cost_center")
 
 
 def get_allowed_location_codes(user=None):
-	"""Location Code doc names the given user may access via their Finance
-	user access mapping. Returns None for admins (unscoped), same
-	convention as get_allowed_units."""
+	"""Location Code doc names the given user may access. Returns None for
+	admins (unscoped), same convention as get_allowed_units."""
 	return _get_allowed_values(user, "location_code")
 
 

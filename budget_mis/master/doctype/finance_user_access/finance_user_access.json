@@ -12,8 +12,15 @@
   "column_break_ydif",
   "user_name",
   "import_template_name",
-  "section_break_bxeo",
+  "grant_access_section",
+  "units",
+  "column_break_grant",
+  "number_cards",
+  "inherit_section",
+  "inherit_from_users",
+  "mapping_section",
   "mapping",
+  "section_break_bxeo",
   "use_template_item_list"
  ],
  "fields": [
@@ -28,7 +35,7 @@
   {
    "fieldname": "mapping",
    "fieldtype": "Table",
-   "label": "Mapping",
+   "label": "Mapping (Cost Center + Location Code combinations)",
    "options": "User mapping"
   },
   {
@@ -76,12 +83,49 @@
    "fieldname": "allow_edit_template",
    "fieldtype": "Check",
    "label": "Allow Edit Template "
+  },
+  {
+   "fieldname": "grant_access_section",
+   "fieldtype": "Section Break",
+   "label": "Grant Access",
+   "description": "A user's access is the union of everything below: the Cost Center + Location Code combinations in Mapping, every Cost Center and Location Code of each Unit, every combination on each Number Card, and everything the tagged users can access (followed through their own tags)."
+  },
+  {
+   "fieldname": "units",
+   "fieldtype": "Table",
+   "label": "By Unit (all Cost Centers and Location Codes of the Unit)",
+   "options": "Unit Link"
+  },
+  {
+   "fieldname": "column_break_grant",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "number_cards",
+   "fieldtype": "Table",
+   "label": "By Number Card",
+   "options": "User Access Number Card"
+  },
+  {
+   "fieldname": "inherit_section",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "inherit_from_users",
+   "fieldtype": "Table",
+   "label": "By User (also gets these users' access)",
+   "options": "User Access Inherit User"
+  },
+  {
+   "fieldname": "mapping_section",
+   "fieldtype": "Section Break",
+   "label": "By Cost Center and Location Code"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-03-18 16:36:52.323488",
+ "modified": "2026-12-17 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Master",
  "name": "Finance user access",

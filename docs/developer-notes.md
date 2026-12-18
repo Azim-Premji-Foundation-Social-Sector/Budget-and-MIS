@@ -98,6 +98,29 @@ for exactly this reason.
 Never treat `[]` as falsy and skip the filter; that hands full access to
 a user who should have none. Always check `is not None` first.
 
+The sets come from `utils.get_user_access_scope(user)`, which combines the
+four grant types on Finance user access (Mapping rows, Units, Number Cards,
+inherited Users; transitive, cycles ignored). Rules to keep:
+
+- Never read `Finance user access.mapping` directly to decide access; it
+  misses the other three grant types. Go through `get_allowed_*`.
+- The scope is cached per user in Redis (`budget_mis:user_access_scope:`).
+  `clear_user_access_scope_cache` (hooks.py doc_events) clears **every**
+  user on any change to Finance user access, Overview number cards
+  settings, Cost Center, Location Code or Unit, since inheritance and
+  cards make one record affect many users. A new input to the scope needs
+  the same hook.
+- Cost Center / Location Code / number cards are autoincrement: `get_all`
+  returns int names. The scope stores strings, so compare with `str()`.
+- Scoping by Unit alone is not enough: a user granted one Cost Center +
+  Location in a Unit would see the whole Unit. After the Unit check, pass
+  the request's cost center / location filters through
+  `utils.narrow_to_user_access()` (before any cache key).
+- The sets are independent, not (cost center, location) pairs: granting
+  (CC-A, Loc-X) and (CC-B, Loc-Y) also matches CC-A + Loc-Y wherever the
+  sets are checked separately. Known gap, to be fixed with pair-exact
+  scoping.
+
 ### 7. `cache_with_single_flight` lock TTL
 
 The lock TTL (`LOCK_TTL_SEC` in `helper.py`) must be longer than the

@@ -61,7 +61,21 @@ Saving a card clears the server-side card cache automatically.
 
 - **Finance user access** maps each user to the Units, Cost Centers and
   Location Codes they may see. Reports, exports, the Budget Import
-  Template and the AI Assistant all follow it.
+  Template and the AI Assistant all follow it. Access can be granted in
+  four ways, and a user gets everything from all of them combined:
+  - **By Unit**: every Cost Center and Location Code of the Unit,
+    including ones added to it later.
+  - **By Cost Center and Location Code** (the Mapping table): exactly the
+    combinations listed.
+  - **By Number Card**: every Cost Center and Location Code combination on
+    the card (cards inside a "Card Mapping" card included). A row marked
+    Budget or Actual gives access to that side only. Later edits to the
+    card apply automatically.
+  - **By User**: everything the tagged users can access, including what
+    they in turn get from their own tagged users. For example, tag two
+    team members on their manager's record and the manager sees both.
+  - The **Effective Access** button on the form shows what the user ends
+    up with (saved values only).
   - A user with no rows sees **no** figures - an empty list means no
     access, not full access.
   - System Manager and Finance MIS Admin aren't limited by it.
