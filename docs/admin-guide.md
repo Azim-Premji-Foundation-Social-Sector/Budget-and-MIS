@@ -76,6 +76,12 @@ Saving a card clears the server-side card cache automatically.
     team members on their manager's record and the manager sees both.
   - The **Effective Access** button on the form shows what the user ends
     up with (saved values only).
+  - The **Budget Import Template** follows all four too. Each block is
+    one Cost Center + Location Code pair: Mapping rows and Number Card rows
+    give their exact pairs (rows marked Actual only are left out). A Unit
+    grant, or a row naming only a Unit, gives the Unit's pairs already in
+    use (on someone's Mapping rows or on a Finance Budget record), not every
+    possible pair. A new pair is added by putting it in a Mapping row.
   - A user with no rows sees **no** figures - an empty list means no
     access, not full access.
   - System Manager and Finance MIS Admin aren't limited by it.

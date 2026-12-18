@@ -226,6 +226,14 @@ permission (and the extension) before reading any `File` named by a request.
 queue. Without `job_id=f"budget_template_{user}", deduplicate=True`, a
 double-click queues a second job that races the first on the same cache key.
 
+The Budget Import Template's rows come from
+`utils.get_user_template_pairs` (all four access grants, as (Unit, Cost
+Center, Location Code) pairs), not from `Finance user access.mapping`. A Unit
+grant gives the Unit's pairs in use (Mapping rows + Finance Budget records,
+both sides belonging to the Unit), so every row passes the upload's own scope
+check. `entity_data` from the page only picks among those server-built rows;
+it never adds rows.
+
 ## Frontend
 
 - **`AppLayout.vue` loads on every page.** Load modals and panels with

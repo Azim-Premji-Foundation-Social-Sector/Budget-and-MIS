@@ -269,6 +269,108 @@ def _number_card_rows(card_name, card_rows, _visited=None):
 	return rows
 
 
+# ---------------------------------------------------------------------------
+# Budget import template pairs
+#
+# The import template has one block per (Unit, Cost Center, Location Code),
+# so it needs PAIRS, not the flat sets above. From the same four grants:
+#   - a Mapping row or Number Card row naming both a Cost Center and a
+#     Location Code gives that exact pair;
+#   - a Unit grant, or a row naming only a Unit (or only one side), gives
+#     the Unit's pairs "in use": pairs already on any user's Mapping rows or
+#     on a Finance Budget record, whose Cost Center and Location Code both
+#     belong to that Unit (so the upload's own scope check accepts them).
+#     Every Cost Center x every Location would be thousands of blocks.
+# Card rows marked reference_for "Actual" are skipped: the template is
+# budget-side, and those rows grant no budget doc names.
+# Roles are ignored, as in _resolve_access_scope: an admin's template still
+# lists only what is configured for them.
+# ---------------------------------------------------------------------------
+
+
+def get_user_template_pairs(user, memo=None):
+	"""Set of (unit, cost_center, location_code) doc-name tuples (strings)
+	the user's budget import template should list. `memo` may be shared
+	across several users in one request."""
+	memo = {} if memo is None else memo
+	pairs = set()
+	_collect_template_pairs(user, pairs, set(), memo)
+	return pairs
+
+
+def _collect_template_pairs(user, pairs, visited_users, memo):
+	if not user or user in visited_users:
+		return
+	visited_users.add(user)
+	card_rows = memo.setdefault("card_rows", {})
+
+	for name in frappe.get_all("Finance user access", filters={"user": user}, pluck="name"):
+		doc = frappe.get_doc("Finance user access", name)
+
+		for row in doc.mapping:
+			_add_template_row(pairs, row.unit, row.cost_center, row.location_code, memo)
+
+		for row in doc.get("units") or []:
+			if row.unit:
+				_add_template_row(pairs, row.unit, None, None, memo)
+
+		for row in doc.get("number_cards") or []:
+			if not row.number_card:
+				continue
+			for card_row in _number_card_rows(row.number_card, card_rows):
+				if (card_row.get("reference_for") or "Both").strip() == "Actual":
+					continue
+				_add_template_row(pairs, card_row.unit, card_row.cost_center, card_row.location_code, memo)
+
+		for row in doc.get("inherit_from_users") or []:
+			_collect_template_pairs(row.user, pairs, visited_users, memo)
+
+
+def _add_template_row(pairs, unit, cost_center, location_code, memo):
+	cost_center = str(cost_center) if cost_center else None
+	location_code = str(location_code) if location_code else None
+	if cost_center and location_code:
+		unit = unit or frappe.db.get_value("Cost Center", cost_center, "set_id")
+		if unit:
+			pairs.add((str(unit), cost_center, location_code))
+		return
+	if not unit:
+		return
+	for pair_cc, pair_loc in _unit_pairs_in_use(str(unit), memo):
+		if cost_center and pair_cc != cost_center:
+			continue
+		if location_code and pair_loc != location_code:
+			continue
+		pairs.add((str(unit), pair_cc, pair_loc))
+
+
+def _unit_pairs_in_use(unit, memo):
+	"""(cost_center, location_code) pairs of `unit` seen on any Mapping row or
+	Finance Budget record, limited to the Unit's own Cost Centers and
+	Location Codes."""
+	if "in_use" not in memo:
+		rows = frappe.db.sql(
+			"""
+			select unit, cost_center, location_code from `tabUser mapping`
+			where parenttype = 'Finance user access'
+				and ifnull(unit, '') != '' and ifnull(cost_center, '') != ''
+				and ifnull(location_code, '') != ''
+			union
+			select set_id, cost_center, location_code from `tabFinance Budget`
+			where ifnull(set_id, '') != '' and ifnull(cost_center, '') != ''
+				and ifnull(location_code, '') != ''
+			"""
+		)
+		in_use = {}
+		for u, cc, loc in rows:
+			in_use.setdefault(str(u), set()).add((str(cc), str(loc)))
+		memo["in_use"] = in_use
+	members = _get_unit_members(unit, memo.setdefault("unit_members", {}))
+	own_ccs = {str(name) for name, _erp in members["cost_centers"]}
+	own_locs = {str(name) for name, _erp in members["locations"]}
+	return {(cc, loc) for cc, loc in memo["in_use"].get(unit, ()) if cc in own_ccs and loc in own_locs}
+
+
 NO_ACCESS = "__no_access__"
 
 
