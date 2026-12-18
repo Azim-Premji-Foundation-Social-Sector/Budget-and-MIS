@@ -225,6 +225,119 @@ class TestUserAccessGrants(IntegrationTestCase):
 		self.assertEqual([r.user for r in doc.inherit_from_users], [LEAD_A, LEAD_B])
 
 
+class TestOperatingUnitOptions(IntegrationTestCase):
+	"""get_theme / get_theme_mappings list an Operating Unit only when one of
+	its rows overlaps the user's Cost Center + Location grants, not merely
+	their Unit."""
+
+	USER = "uatest-ou@example.com"
+
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		frappe.set_user("Administrator")
+		make_user(cls.USER)
+		_force_insert({"doctype": "Unit", "unit_decription": "UAT-OU"}, "UAT-OU")
+
+		def card(name, title, cc, cc_erp, loc, loc_erp):
+			_force_insert(
+				{
+					"doctype": "Overview number cards settings",
+					"number_card_title": title,
+					"type": "Define by Cost Centre and Location Code",
+					"combination_table_settings": [{"table_name": "Operating Unit Filter Option"}],
+					"cost_centre_and_location_code_grouping": [
+						{
+							"unit": "UAT-OU",
+							"cost_center": cc,
+							"cost_center_erp": cc_erp,
+							"location_code": loc,
+							"location_code_erp": loc_erp,
+							"reference_for": "Both",
+						}
+					],
+				},
+				name,
+			)
+
+		card("990301", "UAT OU Mine", "990311", "9311", "990321", "8321")
+		card("990302", "UAT OU Same Unit Only", "990312", "9312", "990322", "8322")
+		# Parent made of both: all of the user's overlap is in "Mine", which
+		# is an option itself, so the parent adds nothing and is hidden.
+		_force_insert(
+			{
+				"doctype": "Overview number cards settings",
+				"number_card_title": "UAT OU Parent",
+				"type": "Define by Card Mapping",
+				"combination_table_settings": [{"table_name": "Operating Unit Filter Option"}],
+				"sub_items": [{"sub_setting": "990301"}, {"sub_setting": "990302"}],
+			},
+			"990303",
+		)
+		_access(
+			cls.USER,
+			"UAT-FUA-OU",
+			mapping=[
+				{
+					"unit": "UAT-OU",
+					"cost_center": "990311",
+					"cost_center_erp": "9311",
+					"location_code": "990321",
+					"location_code_erp": "8321",
+				}
+			],
+		)
+
+	def setUp(self):
+		utils.clear_user_access_scope_cache()
+		frappe.set_user(self.USER)
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		utils.clear_user_access_scope_cache()
+
+	def test_only_overlapping_operating_units_are_listed(self):
+		from budget_mis.api.filter_options import get_theme
+
+		titles = {t["number_card_title"] for t in get_theme()}
+		self.assertIn("UAT OU Mine", titles)
+		self.assertNotIn("UAT OU Same Unit Only", titles)
+
+	def test_non_overlapping_card_maps_to_nothing(self):
+		from budget_mis.api.filter_options import get_theme_mappings
+
+		self.assertEqual(get_theme_mappings("990302")["units"], [])
+		mine = get_theme_mappings("990301")
+		self.assertEqual([u["value"] for u in mine["units"]], ["UAT-OU"])
+		self.assertEqual([c["value"] for c in mine["cost_centers"] if c["value"]], ["990311"])
+
+	def test_parent_hidden_when_one_option_child_holds_all_access(self):
+		from budget_mis.api.filter_options import get_theme
+
+		self.assertNotIn("UAT OU Parent", {t["number_card_title"] for t in get_theme()})
+
+	def test_parent_shown_when_access_spans_children(self):
+		from budget_mis.api.filter_options import get_theme
+
+		frappe.set_user("Administrator")
+		doc = frappe.get_doc("Finance user access", "UAT-FUA-OU")
+		doc.append(
+			"mapping",
+			{
+				"unit": "UAT-OU",
+				"cost_center": "990312",
+				"cost_center_erp": "9312",
+				"location_code": "990322",
+				"location_code_erp": "8322",
+			},
+		)
+		doc.flags.ignore_permissions = doc.flags.ignore_links = True
+		doc.save()
+		frappe.set_user(self.USER)
+		titles = {t["number_card_title"] for t in get_theme()}
+		self.assertTrue({"UAT OU Parent", "UAT OU Mine", "UAT OU Same Unit Only"} <= titles)
+
+
 class TestNarrowToUserAccess(IntegrationTestCase):
 	"""utils.narrow_to_user_access: report filters are cut down to the user's
 	own Cost Centers / Locations, not just their Units."""

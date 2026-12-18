@@ -22,6 +22,7 @@ from budget_mis.utils import (
 	get_allowed_location_codes,
 	get_allowed_location_codes_erp,
 	get_allowed_units,
+	get_user_access_scope,
 	guest_api,
 	is_finance_admin,
 )
@@ -109,7 +110,7 @@ def get_cost_centers_by_set_id(units: str | list | dict | None = None):
 	return {"data": data}
 
 
-# Location Code dropdown options for the given unit(s), scoped by get_allowed_location_codes() and grouped by description (several Location Code docs can share one human-readable location, so `value` is a comma-joined set of doc names for one dropdown entry) - like get_cost_centers_by_set_id, each entry carries the ERP code separately (`erp_loc_value`) for actuals-side filtering.
+# Location Code dropdown options for the given unit(s), scoped by get_allowed_location_codes() and grouped by ERP code + description (several Location Code docs can be the same location, so `value` is a comma-joined set of doc names for one dropdown entry) - like get_cost_centers_by_set_id, each entry carries the ERP code separately (`erp_loc_value`) for actuals-side filtering.
 @guest_api
 def get_location_codes_by_unit(unit: str | list | dict | None = None):
 	if not unit:
@@ -139,12 +140,14 @@ def get_location_codes_by_unit(unit: str | list | dict | None = None):
 			order_by="location_code asc",
 		)
 
-	# Grouped by description, same as the original - several Location Code
-	# docs can share one human-readable location, and the dropdown should
-	# show one entry per location, not one per underlying doc.
+	# One entry per (ERP code, description): several Location Code docs can
+	# be the same location (e.g. two "2201 Guwahati" docs) and are merged.
+	# Grouping by description alone also merged DIFFERENT ERP codes sharing a
+	# name (APU's 1401 and 1407 "Bhopal") under one entry carrying only the
+	# first code's erp_loc_value, so the other code's actuals were dropped.
 	data_map = {}
 	for loc in locations:
-		key = loc.decription or "Unknown"
+		key = (str(loc.location_code), loc.decription or "Unknown")
 		if key not in data_map:
 			data_map[key] = {
 				"label": f"{loc.location_code} - {loc.decription}",
@@ -165,11 +168,46 @@ def get_location_codes_by_unit(unit: str | list | dict | None = None):
 	return {"data": data}
 
 
+def _side_in_scope(names, erps, allowed_names, allowed_erps):
+	"""One side (cost center or location) of a resolve_grouped_units entry.
+	Both lists empty = the row does not restrict this side, so it matches."""
+	names = [str(v) for v in (names or []) if v]
+	erps = [str(v) for v in (erps or []) if v]
+	if not names and not erps:
+		return True
+	return any(n in allowed_names for n in names) or any(e in allowed_erps for e in erps)
+
+
+def _group_in_scope(group, scope):
+	"""Whether a resolve_grouped_units entry (one card row) overlaps what the
+	user was granted: its Unit, AND one of its Cost Centers, AND one of its
+	Location Codes (either budget doc name or actuals ERP code). Checking
+	only the Unit listed every Operating Unit that touched any of the user's
+	Units, and picking one then filtered to just that Unit, i.e. the user's
+	whole Unit under the wrong Operating Unit's name."""
+	if scope is None:
+		return True
+	unit = group.get("unit")
+	if unit and str(unit) not in scope["unit"]:
+		return False
+	return _side_in_scope(
+		group.get("cost_centers"),
+		group.get("cost_centers_erp"),
+		scope["cost_center"],
+		scope["cost_center_erp"],
+	) and _side_in_scope(
+		group.get("locations"), group.get("locations_erp"), scope["location_code"], scope["location_code_erp"]
+	)
+
+
 @guest_api
 def get_theme():
 	"""Only the Operating Unit cards (Overview number cards settings, tagged
 	via combination_table_settings.table_name == "Operating Unit Filter
-	Option") relevant to the logged-in user's accessible units.
+	Option") the logged-in user has access to: a card is listed when one of
+	its rows overlaps the user's grants (Unit + Cost Center + Location), and
+	a parent "Card Mapping" card is left out when all of that overlap sits in
+	one sub-card that is itself an option (the narrower option is listed).
 
 	Unit membership is read via resolve_grouped_units (api/
 	number_card_settings.py) rather than a select_units child table - that
@@ -183,34 +221,65 @@ def get_theme():
 
 	all_cards = frappe.get_all("Overview number cards settings", fields=["name", "number_card_title"])
 
-	allowed_units = None if is_admin else get_allowed_units()
+	scope = None if is_admin else get_user_access_scope()
 
-	visible_cards = []
+	docs = {}
+	option_names = set()
 	for card in all_cards:
 		doc = frappe.get_doc("Overview number cards settings", card.name)
-
-		has_operating_unit_filter = any(
+		docs[str(card.name)] = doc
+		if any(
 			row.table_name == "Operating Unit Filter Option" for row in (doc.combination_table_settings or [])
-		)
-		if not has_operating_unit_filter:
-			continue
+		):
+			option_names.add(str(card.name))
 
-		if is_admin:
-			visible_cards.append({"name": card.name, "number_card_title": card.number_card_title})
-			continue
+	if is_admin:
+		return [
+			{"name": c.name, "number_card_title": c.number_card_title}
+			for c in all_cards
+			if str(c.name) in option_names
+		]
+	if not scope["unit"]:
+		return []
 
-		if not allowed_units:
-			continue
+	overlap_memo = {}
 
-		card_units = {str(g.get("unit")) for g in resolve_grouped_units(doc) if g.get("unit")}
-		if card_units.intersection(allowed_units):
-			visible_cards.append({"name": card.name, "number_card_title": card.number_card_title})
+	def overlaps(name):
+		"""At least one of the card's rows overlaps the user's own grants
+		(see _group_in_scope), not merely one of its Units."""
+		if name not in overlap_memo:
+			doc = docs.get(name)
+			overlap_memo[name] = bool(doc) and any(
+				_group_in_scope(g, scope) for g in resolve_grouped_units(doc)
+			)
+		return overlap_memo[name]
 
-	return visible_cards
+	def narrower_option(name, _visited=frozenset()):
+		"""For a "Define by Card Mapping" card, the sub-card Operating Unit
+		option that holds ALL of the user's overlap, if there is one (followed
+		down through sub-cards that are not options themselves). E.g. a user
+		whose access is only in "District Institute excluding schools" gets
+		that option, not its parent "Education", which would add nothing."""
+		doc = docs.get(name)
+		if not doc or doc.type != "Define by Card Mapping" or name in _visited:
+			return None
+		subs = {str(r.sub_setting) for r in doc.sub_items if r.sub_setting}
+		hits = [s for s in subs if overlaps(s)]
+		if len(hits) != 1:
+			return None
+		if hits[0] in option_names:
+			return hits[0]
+		return narrower_option(hits[0], _visited | {name})
+
+	return [
+		{"name": c.name, "number_card_title": c.number_card_title}
+		for c in all_cards
+		if str(c.name) in option_names and overlaps(str(c.name)) and not narrower_option(str(c.name))
+	]
 
 
 @guest_api
-def get_theme_mappings(theme_name: str | None):
+def get_theme_mappings(theme_name: str | int | None):
 	"""For a given 'Overview number cards settings' doc, return the units,
 	cost centers and location codes it resolves to, filtered to what the
 	logged-in user is allowed to see.
@@ -240,6 +309,7 @@ def get_theme_mappings(theme_name: str | None):
 
 	is_admin = is_finance_admin()
 	doc = frappe.get_doc("Overview number cards settings", theme_name)
+	scope = None if is_admin else get_user_access_scope()
 
 	allowed_units = None if is_admin else get_allowed_units()
 	allowed_cost_centers = None if is_admin else get_allowed_cost_centers()
@@ -249,7 +319,10 @@ def get_theme_mappings(theme_name: str | None):
 	allowed_cc_erp = None if is_admin else get_allowed_cost_centers_erp()
 	allowed_loc_erp = None if is_admin else get_allowed_location_codes_erp()
 
-	grouped_units = resolve_grouped_units(doc)
+	# Only the card rows that overlap the user's grants: a row for one of the
+	# user's Units but none of their Cost Centers / Locations must not add
+	# that Unit (the page would then filter to the user's whole Unit).
+	grouped_units = [g for g in resolve_grouped_units(doc) if _group_in_scope(g, scope)]
 
 	# Collect every cost-center/location-code NAME across all groups first
 	# (no queries yet), then batch-fetch their label fields in two queries
@@ -280,8 +353,11 @@ def get_theme_mappings(theme_name: str | None):
 	units = []
 	cost_centers = []
 	location_codes = []
+	seen_units = set()
 	seen_cc = set()
 	seen_loc = set()
+	seen_cc_erp = set()
+	seen_loc_erp = set()
 
 	for group in grouped_units:
 		unit = group.get("unit")
@@ -290,7 +366,9 @@ def get_theme_mappings(theme_name: str | None):
 		if allowed_units is not None and str(unit) not in allowed_units:
 			continue
 
-		units.append({"value": str(unit), "label": str(unit)})
+		if str(unit) not in seen_units:
+			seen_units.add(str(unit))
+			units.append({"value": str(unit), "label": str(unit)})
 
 		for cc_name in group.get("cost_centers") or []:
 			if not cc_name or cc_name in seen_cc:
@@ -308,7 +386,7 @@ def get_theme_mappings(theme_name: str | None):
 			)
 
 		for cc_erp in group.get("cost_centers_erp") or []:
-			if not cc_erp:
+			if not cc_erp or str(cc_erp) in seen_cc_erp:
 				continue
 			if allowed_cc_erp is not None and str(cc_erp) not in allowed_cc_erp:
 				continue
@@ -318,6 +396,7 @@ def get_theme_mappings(theme_name: str | None):
 			# caller still picks it up (BudgetVsActual.vue's own
 			# erpCostCenterValues derivation reads every entry's
 			# erp_cost_center_value, not just ones with a `value`).
+			seen_cc_erp.add(str(cc_erp))
 			cost_centers.append({"value": "", "label": "", "erp_cost_center_value": str(cc_erp)})
 
 		for loc_name in group.get("locations") or []:
@@ -336,10 +415,11 @@ def get_theme_mappings(theme_name: str | None):
 			)
 
 		for loc_erp in group.get("locations_erp") or []:
-			if not loc_erp:
+			if not loc_erp or str(loc_erp) in seen_loc_erp:
 				continue
 			if allowed_loc_erp is not None and str(loc_erp) not in allowed_loc_erp:
 				continue
+			seen_loc_erp.add(str(loc_erp))
 			location_codes.append({"value": "", "label": "", "erp_loc_value": str(loc_erp)})
 
 	return {
