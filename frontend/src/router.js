@@ -104,7 +104,7 @@ const routes = [
 	{
 		path: "/:doctypeRoute",
 		name: "DoctypeList",
-		component: () => import("@/pages/DoctypeList.vue"),
+		component: () => import("@/pages/DoctypeListSwitch.vue"),
 		props: (route) => ({ doctype: route.meta.resolvedDoctype }),
 		meta: { remountOnParamChange: true },
 	},
