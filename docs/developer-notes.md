@@ -112,6 +112,14 @@ inherited Users; transitive, cycles ignored). Rules to keep:
   the same hook.
 - Cost Center / Location Code / number cards are autoincrement: `get_all`
   returns int names. The scope stores strings, so compare with `str()`.
+- Operating Unit options (`get_theme` / `get_theme_mappings`) keep only
+  card rows that overlap the user's grants on Unit AND Cost Center AND
+  Location (`_group_in_scope` in `api/filter_options.py`). Matching on Unit
+  alone listed every card touching the user's Unit, and picking one
+  filtered to the user's whole Unit.
+  A parent "Card Mapping" option is hidden when all of the user's overlap
+  sits in one sub-card that is itself an option (a District-Institute-only
+  user sees "District Institute excluding schools", not "Education").
 - Scoping by Unit alone is not enough: a user granted one Cost Center +
   Location in a Unit would see the whole Unit. After the Unit check, pass
   the request's cost center / location filters through
