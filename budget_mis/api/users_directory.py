@@ -3,6 +3,7 @@ pages/UsersDirectory.vue). One call returns every account with its roles,
 status, last login and a summary of the report data it can see."""
 
 import frappe
+from frappe import _
 from frappe.permissions import AUTOMATIC_ROLES
 
 from budget_mis.utils import get_user_access_scope, guest_api
@@ -17,7 +18,7 @@ def get_users_directory():
 	"""Every user except Guest, newest first. System Manager only, on every
 	call: the list exposes other people's emails and access."""
 	if "System Manager" not in frappe.get_roles():
-		frappe.throw("Not permitted", frappe.PermissionError)
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
 	users = frappe.get_all(
 		"User",
