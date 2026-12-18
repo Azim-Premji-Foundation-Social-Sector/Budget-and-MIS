@@ -224,6 +224,64 @@ class TestUserAccessGrants(IntegrationTestCase):
 		doc.save()
 		self.assertEqual([r.user for r in doc.inherit_from_users], [LEAD_A, LEAD_B])
 
+	# --- Budget import template pairs (utils.get_user_template_pairs) ---
+
+	def _budget(self, name, unit, cc, loc):
+		_force_insert(
+			{"doctype": "Finance Budget", "set_id": unit, "cost_center": cc, "location_code": loc}, name
+		)
+
+	def test_template_unit_grant_lists_pairs_in_use_only(self):
+		# UAT-U1 has 2 x 2 possible pairs; only LEAD_A's mapping pair is in use.
+		self.assertEqual(utils.get_user_template_pairs(UNIT_USER), {("UAT-U1", "990001", "990101")})
+		self._budget("UAT-FB-1", "UAT-U1", "990002", "990102")
+		self.assertEqual(
+			utils.get_user_template_pairs(UNIT_USER),
+			{("UAT-U1", "990001", "990101"), ("UAT-U1", "990002", "990102")},
+		)
+
+	def test_template_pair_in_use_must_belong_to_unit(self):
+		# 990103 is a UAT-U2 location: the upload would reject it under UAT-U1.
+		self._budget("UAT-FB-2", "UAT-U1", "990002", "990103")
+		self.assertNotIn(("UAT-U1", "990002", "990103"), utils.get_user_template_pairs(UNIT_USER))
+
+	def test_template_card_rows_skip_actual_only(self):
+		self.assertEqual(
+			utils.get_user_template_pairs(CARD_USER),
+			{("UAT-U1", "990001", "990101"), ("UAT-U1", "990002", "990102")},
+		)
+
+	def test_template_open_card_row_and_inheritance(self):
+		self.assertEqual(utils.get_user_template_pairs(LEAD_B), set())
+		self._budget("UAT-FB-3", "UAT-U2", "990003", "990103")
+		self.assertEqual(utils.get_user_template_pairs(LEAD_B), {("UAT-U2", "990003", "990103")})
+		self.assertEqual(
+			utils.get_user_template_pairs(HEAD),
+			{("UAT-U1", "990001", "990101"), ("UAT-U2", "990003", "990103")},
+		)
+
+	def test_template_rows_and_user_mappings(self):
+		from budget_mis.api.budget_import_template import get_template_rows
+		from budget_mis.api.filter_options import get_user_mappings
+
+		rows = {r["cost_center_id"]: r for r in get_template_rows(MANAGER)}
+		row = rows["990001"]
+		self.assertEqual(
+			(row["unit"], row["cost_center"], row["location_code_id"], row["location_code"]),
+			("UAT-U1", "9001", "990101", "8001"),
+		)
+		frappe.set_user(MANAGER)
+		mappings = get_user_mappings()
+		self.assertEqual({r["user"] for r in mappings}, {MANAGER})
+		self.assertEqual({r["cost_center_id"] for r in mappings}, set(rows))
+
+	def test_template_other_user_needs_admin(self):
+		from budget_mis.api.budget_import_template import has_import_template_linked
+
+		frappe.set_user(MANAGER)
+		self.assertRaises(frappe.PermissionError, has_import_template_linked, LEAD_A)
+		self.assertFalse(has_import_template_linked())
+
 
 class TestOperatingUnitOptions(IntegrationTestCase):
 	"""get_theme / get_theme_mappings list an Operating Unit only when one of

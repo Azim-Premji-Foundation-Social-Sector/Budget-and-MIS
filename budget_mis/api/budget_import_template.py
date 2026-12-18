@@ -5,8 +5,10 @@
 budget_mis.api.export_reports's start_budget_template_generation /
 generate_budget_template / download_generated_template.
 
-The generation/download trio is a pure relocation, not a correctness fix: no
-scoping, caching strategy, or behavior has changed from the original. The
+Template rows come from get_template_rows: every (Unit, Cost Center, Location
+Code) pair the user's access grants give (utils.get_user_template_pairs -
+Mapping, Unit, Number Card and inherited users), not just the Mapping table.
+A request's entity_data only selects among those rows. The
 per-user "is the file ready yet" flag still lives in frappe.cache() under
 the same budget_template_{user} key (a 1-hour TTL, matching the long-running
 enqueue job that writes it), and start_budget_template_generation still
@@ -44,7 +46,96 @@ from frappe.utils import nowdate
 
 from budget_mis.api.financial_year import current_financial_year
 from budget_mis.api.response_crypto import whitelist
-from budget_mis.utils import is_finance_admin
+from budget_mis.utils import get_user_template_pairs, is_finance_admin
+
+
+def _template_access_doc(user):
+	"""The user's Finance user access doc that carries their Import Template
+	(a user can have several docs; the oldest one with a template wins)."""
+	for doc in frappe.get_all(
+		"Finance user access",
+		filters={"user": user},
+		fields=["name", "import_template_id", "allow_edit_template"],
+		order_by="creation asc",
+	):
+		if doc.import_template_id:
+			return doc
+	return None
+
+
+def get_template_rows(user, full_name=None, memo=None):
+	"""One dict per (Unit, Cost Center, Location Code) block the user's
+	template lists, built from ALL their access grants (Mapping, Unit,
+	Number Card, inherited users - see utils.get_user_template_pairs), not
+	just the Mapping table. Same keys get_user_mappings has always returned:
+	cost_center / location_code are ERP codes, *_id are doc names."""
+	pairs = get_user_template_pairs(user, memo)
+	if not pairs:
+		return []
+
+	units = {u for u, _cc, _loc in pairs}
+	ccs = {cc for _u, cc, _loc in pairs}
+	locs = {loc for _u, _cc, loc in pairs}
+	unit_info = {
+		str(r.name): r
+		for r in frappe.get_all(
+			"Unit", filters={"name": ["in", list(units)]}, fields=["name", "unit_decription"]
+		)
+	}
+	cc_info = {
+		str(r.name): r
+		for r in frappe.get_all(
+			"Cost Center", filters={"name": ["in", list(ccs)]}, fields=["name", "cost_center", "cc_descr"]
+		)
+	}
+	loc_info = {
+		str(r.name): r
+		for r in frappe.get_all(
+			"Location Code",
+			filters={"name": ["in", list(locs)]},
+			fields=["name", "location_code", "decription", "state"],
+		)
+	}
+
+	rows = []
+	for unit, cc, loc in pairs:
+		u = unit_info.get(unit) or {}
+		c = cc_info.get(cc) or {}
+		lc = loc_info.get(loc) or {}
+		rows.append(
+			{
+				"full_name": full_name or user,
+				"user": user,
+				"unit": unit,
+				"unit_description": u.get("unit_decription") or "",
+				"cost_center": str(c.get("cost_center") or ""),
+				"cost_center_description": c.get("cc_descr") or "",
+				"cost_center_id": cc,
+				"location_code_id": loc,
+				"location_code": str(lc.get("location_code") or ""),
+				"location_description": lc.get("decription") or "",
+				"state": lc.get("state") or "",
+			}
+		)
+	rows.sort(
+		key=lambda r: (
+			r["unit"],
+			r["cost_center"],
+			r["location_code"],
+			r["cost_center_id"],
+			r["location_code_id"],
+		)
+	)
+	return rows
+
+
+def _check_user_arg(user):
+	"""A non-admin may only act on their own user."""
+	current_user = frappe.session.user
+	user = user or current_user
+	if user != current_user and not is_finance_admin(current_user):
+		frappe.throw("You do not have access to this user's data.", frappe.PermissionError)
+	return user
 
 
 # Exposes is_finance_admin() as a boolean the Vue page can branch on directly, instead of re-deriving the admin role check client-side the way the legacy Desk page's JS used to.
@@ -55,23 +146,16 @@ def is_import_template_admin():
 
 @whitelist()
 def has_import_template_linked(user: str | None = None):
-	current_user = frappe.session.user
-	user = user or current_user
-
-	if user != current_user and not is_finance_admin(current_user):
-		frappe.throw("You do not have access to this user's data.", frappe.PermissionError)
-
-	doc_name = frappe.db.get_value("Finance user access", {"user": user}, "name")
-	if not doc_name:
-		return False
-
-	import_template_id = frappe.db.get_value("Finance user access", doc_name, "import_template_id")
-	return bool(import_template_id)
+	user = _check_user_arg(user)
+	return bool(_template_access_doc(user))
 
 
 @whitelist(methods=["POST"])
-def start_budget_template_generation(entity_data: str | dict | list | None = None):
-	user = frappe.session.user
+def start_budget_template_generation(user: str | None = None, entity_data: str | dict | list | None = None):
+	# The page sends the card's user: an admin can generate another user's
+	# template. This argument used to be missing, so Frappe dropped it and
+	# the job ran for the admin while the page polled the other user's key.
+	user = _check_user_arg(user)
 
 	# Clear any previous generation's cache entry synchronously, before
 	# enqueueing the new job - otherwise a still-live entry from an earlier
@@ -112,36 +196,30 @@ def generate_budget_template(user=None, entity_data=None):
 	if isinstance(entity_data, dict):
 		entity_data = [entity_data]
 
-	# ── Fetch Finance User Access ─────────────────────────
-	doc_name = frappe.db.get_value("Finance user access", {"user": user}, "name")
-
-	access_doc = frappe.get_doc("Finance user access", doc_name) if doc_name else None
-
-	if not access_doc:
+	# ── Template + rows from the user's full access ────────
+	access = _template_access_doc(user)
+	if not access:
 		return
 
-	allow_edit = access_doc.allow_edit_template or 0
-
-	# ── Import Template ───────────────────────────────────
-	import_template = frappe.get_doc("Import Templates", access_doc.import_template_id)
-
+	allow_edit = access.allow_edit_template or 0
+	import_template = frappe.get_doc("Import Templates", access.import_template_id)
 	template_items = import_template.import_template_item_list
-
 	financial_year = current_financial_year()
 
-	# ── Decide mappings source ─────────────────────────────
+	mappings = get_template_rows(user)
 	if entity_data:
-		mappings = entity_data
-		use_dict = True
-	else:
-		mappings = access_doc.mapping
-		use_dict = False
+		# The selection only picks among the user's own rows: rows come from
+		# the server, never from the request, so a hand-made entity_data
+		# cannot add a Cost Center / Location the user was not granted.
+		wanted = {
+			(str(e.get("cost_center_id") or ""), str(e.get("location_code_id") or ""))
+			for e in entity_data
+			if isinstance(e, dict)
+		}
+		mappings = [m for m in mappings if (m["cost_center_id"], m["location_code_id"]) in wanted]
 
-	# ── Helper ────────────────────────────────────────────
-	def get_field(frontend_key, child_key, mapping):
-		if use_dict:
-			return mapping.get(frontend_key) or ""
-		return getattr(mapping, child_key, "") or ""
+	def get_field(key, mapping):
+		return mapping.get(key) or ""
 
 	# ── Create Excel ──────────────────────────────────────
 	tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".xlsx")
@@ -209,17 +287,15 @@ def generate_budget_template(user=None, entity_data=None):
 		for item in template_items:
 			if first_row:
 				parent_values = [
-					get_field("unit", "unit", mapping),
-					get_field("unit_description", "unit_description", mapping),
-					# ✅ FIXED COST CENTER
-					get_field("cost_center_id", "cost_center", mapping),
-					get_field("cost_center", "cost_center_erp", mapping),
-					get_field("cost_center_description", "cost_center_description", mapping),
-					# ✅ FIXED LOCATION
-					get_field("location_code_id", "location_code", mapping),
-					get_field("location_code", "location_code_erp", mapping),
-					get_field("location_description", "location_description", mapping),
-					get_field("state", "state", mapping),
+					get_field("unit", mapping),
+					get_field("unit_description", mapping),
+					get_field("cost_center_id", mapping),
+					get_field("cost_center", mapping),
+					get_field("cost_center_description", mapping),
+					get_field("location_code_id", mapping),
+					get_field("location_code", mapping),
+					get_field("location_description", mapping),
+					get_field("state", mapping),
 					financial_year,
 					user,
 				]
@@ -289,11 +365,7 @@ def download_generated_template(user: str | None = None):
 	#
 	# Same cross-user access rule as has_import_template_linked: a non-admin
 	# can only ever ask about their own user.
-	current_user = frappe.session.user
-	user = user or current_user
-
-	if user != current_user and not is_finance_admin(current_user):
-		frappe.throw("You do not have access to this user's data.", frappe.PermissionError)
+	user = _check_user_arg(user)
 
 	path = frappe.cache().get_value(f"budget_template_{user}")
 
