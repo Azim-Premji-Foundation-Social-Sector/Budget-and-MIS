@@ -235,8 +235,37 @@ page_renderer = ["budget_mis.website.sw_renderer.ServiceWorkerRenderer"]
 # in-process skeleton cache (api/budget_actuals_combined.py) the same way.
 doc_events = {
 	"Overview number cards settings": {
-		"on_update": "budget_mis.startup.clear_combination_table_settings_cache",
-		"on_trash": "budget_mis.startup.clear_combination_table_settings_cache",
+		"on_update": [
+			"budget_mis.startup.clear_combination_table_settings_cache",
+			"budget_mis.utils.clear_user_access_scope_cache",
+		],
+		"on_trash": [
+			"budget_mis.startup.clear_combination_table_settings_cache",
+			"budget_mis.utils.clear_user_access_scope_cache",
+		],
+		"after_rename": "budget_mis.utils.clear_user_access_scope_cache",
+	},
+	# Every input of utils.get_user_access_scope: a change to any of these can
+	# change some user's effective access (Unit grants resolve Cost Centers /
+	# Location Codes live; inheritance makes one user's grants another's).
+	"Finance user access": {
+		"on_update": "budget_mis.utils.clear_user_access_scope_cache",
+		"on_trash": "budget_mis.utils.clear_user_access_scope_cache",
+		"after_rename": "budget_mis.utils.clear_user_access_scope_cache",
+	},
+	"Cost Center": {
+		"on_update": "budget_mis.utils.clear_user_access_scope_cache",
+		"on_trash": "budget_mis.utils.clear_user_access_scope_cache",
+		"after_rename": "budget_mis.utils.clear_user_access_scope_cache",
+	},
+	"Location Code": {
+		"on_update": "budget_mis.utils.clear_user_access_scope_cache",
+		"on_trash": "budget_mis.utils.clear_user_access_scope_cache",
+		"after_rename": "budget_mis.utils.clear_user_access_scope_cache",
+	},
+	"Unit": {
+		"on_trash": "budget_mis.utils.clear_user_access_scope_cache",
+		"after_rename": "budget_mis.utils.clear_user_access_scope_cache",
 	},
 	"Expenses": {
 		"on_update": "budget_mis.api.budget_summary.clear_expense_lookup_caches",

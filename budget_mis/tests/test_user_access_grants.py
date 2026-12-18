@@ -1,0 +1,281 @@
+"""Finance user access grant types (utils.get_user_access_scope): by Unit,
+by Cost Center + Location Code mapping, by Number Card and by inherited user.
+All master data here is fake and rolled back by the test framework."""
+
+import frappe
+from frappe.tests import IntegrationTestCase
+
+from budget_mis import utils
+from budget_mis.tests._helpers import make_user
+
+LEAD_A = "uatest-lead-a@example.com"
+LEAD_B = "uatest-lead-b@example.com"
+MANAGER = "uatest-manager@example.com"
+HEAD = "uatest-head@example.com"
+CARD_USER = "uatest-card@example.com"
+UNIT_USER = "uatest-unit@example.com"
+
+
+def _force_insert(data, name):
+	"""Insert with a fixed name. Child rows get fixed names too, under
+	in_import, because the local naming-series counters are out of sync."""
+	data = dict(data)
+	for key, value in data.items():
+		if isinstance(value, list):
+			data[key] = [{**row, "name": f"UAT-{name}-{key}-{i}"} for i, row in enumerate(value)]
+	doc = frappe.get_doc(data)
+	doc.flags.name_set = True
+	doc.name = name
+	doc.flags.ignore_mandatory = True
+	doc.flags.ignore_links = True
+	doc.flags.ignore_permissions = True
+	doc.flags.ignore_validate = True
+	in_import = frappe.flags.in_import
+	frappe.flags.in_import = True
+	try:
+		doc.insert()
+	finally:
+		frappe.flags.in_import = in_import
+	return doc
+
+
+def _access(user, name, **tables):
+	return _force_insert({"doctype": "Finance user access", "user": user, **tables}, name)
+
+
+class TestUserAccessGrants(IntegrationTestCase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		frappe.set_user("Administrator")
+		for u in (LEAD_A, LEAD_B, MANAGER, HEAD, CARD_USER, UNIT_USER):
+			make_user(u)
+
+		for unit in ("UAT-U1", "UAT-U2"):
+			_force_insert({"doctype": "Unit", "unit_decription": unit}, unit)
+		for name, unit, erp in (
+			("990001", "UAT-U1", "9001"),
+			("990002", "UAT-U1", "9002"),
+			("990003", "UAT-U2", "9003"),
+		):
+			_force_insert({"doctype": "Cost Center", "set_id": unit, "cost_center": erp}, name)
+		for name, unit, erp in (
+			("990101", "UAT-U1", "8001"),
+			("990102", "UAT-U1", "8002"),
+			("990103", "UAT-U2", "8003"),
+		):
+			_force_insert({"doctype": "Location Code", "unit": unit, "location_code": erp}, name)
+
+		def row(cc, loc, ref="Both", unit="UAT-U1"):
+			ccs = {"990001": "9001", "990002": "9002", "990003": "9003"}
+			locs = {"990101": "8001", "990102": "8002", "990103": "8003"}
+			return {
+				"unit": unit,
+				"cost_center": cc,
+				"cost_center_erp": ccs.get(cc),
+				"location_code": loc,
+				"location_code_erp": locs.get(loc),
+				"reference_for": ref,
+			}
+
+		# Leaf card: one Both row, one Budget-only row, one Actual-only row.
+		_force_insert(
+			{
+				"doctype": "Overview number cards settings",
+				"number_card_title": "UAT Leaf",
+				"type": "Define by Cost Centre and Location Code",
+				"cost_centre_and_location_code_grouping": [
+					row("990001", "990101"),
+					row("990002", "990102", ref="Budget"),
+					row("990003", "990103", ref="Actual", unit="UAT-U2"),
+				],
+			},
+			"990201",
+		)
+		# Leaf card with a row that names no location: any location of the unit.
+		_force_insert(
+			{
+				"doctype": "Overview number cards settings",
+				"number_card_title": "UAT Open",
+				"type": "Define by Cost Centre and Location Code",
+				"cost_centre_and_location_code_grouping": [row("990003", None, unit="UAT-U2")],
+			},
+			"990202",
+		)
+		# Card Mapping parent that points at the open card and at itself (cycle).
+		_force_insert(
+			{
+				"doctype": "Overview number cards settings",
+				"number_card_title": "UAT Parent",
+				"type": "Define by Card Mapping",
+				"sub_items": [{"sub_setting": "990202"}, {"sub_setting": "990203"}],
+			},
+			"990203",
+		)
+
+		_access(UNIT_USER, "UAT-FUA-UNIT", units=[{"unit": "UAT-U1"}])
+		_access(CARD_USER, "UAT-FUA-CARD", number_cards=[{"number_card": "990201"}])
+		_access(
+			LEAD_A,
+			"UAT-FUA-LEAD-A",
+			mapping=[
+				{
+					"unit": "UAT-U1",
+					"cost_center": "990001",
+					"cost_center_erp": "9001",
+					"location_code": "990101",
+					"location_code_erp": "8001",
+				}
+			],
+		)
+		_access(LEAD_B, "UAT-FUA-LEAD-B", number_cards=[{"number_card": "990203"}])
+		_access(MANAGER, "UAT-FUA-MANAGER", inherit_from_users=[{"user": LEAD_A}, {"user": LEAD_B}])
+		# HEAD -> MANAGER -> leads; MANAGER also back to HEAD would be a cycle,
+		# exercised by test_inheritance_cycle_is_ignored.
+		_access(HEAD, "UAT-FUA-HEAD", inherit_from_users=[{"user": MANAGER}])
+
+	def setUp(self):
+		utils.clear_user_access_scope_cache()
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		utils.clear_user_access_scope_cache()
+
+	def test_by_unit_grants_every_cost_center_and_location(self):
+		scope = utils.get_user_access_scope(UNIT_USER)
+		self.assertEqual(scope["unit"], {"UAT-U1"})
+		self.assertEqual(scope["cost_center"], {"990001", "990002"})
+		self.assertEqual(scope["location_code"], {"990101", "990102"})
+		self.assertEqual(scope["cost_center_erp"], {"9001", "9002"})
+		self.assertEqual(scope["location_code_erp"], {"8001", "8002"})
+
+	def test_by_unit_is_live(self):
+		self.assertNotIn("990009", utils.get_user_access_scope(UNIT_USER)["cost_center"])
+		# Inserting a Cost Center fires the cache-clearing hook.
+		_force_insert({"doctype": "Cost Center", "set_id": "UAT-U1", "cost_center": "9009"}, "990009")
+		self.assertIn("990009", utils.get_user_access_scope(UNIT_USER)["cost_center"])
+
+	def test_by_number_card_respects_reference_for(self):
+		scope = utils.get_user_access_scope(CARD_USER)
+		self.assertEqual(scope["unit"], {"UAT-U1", "UAT-U2"})
+		# Budget side: Both + Budget-only rows.
+		self.assertEqual(scope["cost_center"], {"990001", "990002"})
+		self.assertEqual(scope["location_code"], {"990101", "990102"})
+		# Actual side: Both + Actual-only rows.
+		self.assertEqual(scope["cost_center_erp"], {"9001", "9003"})
+		self.assertEqual(scope["location_code_erp"], {"8001", "8003"})
+
+	def test_card_mapping_recurses_and_open_row_grants_unit_locations(self):
+		scope = utils.get_user_access_scope(LEAD_B)
+		self.assertEqual(scope["cost_center"], {"990003"})
+		self.assertEqual(scope["location_code"], {"990103"})
+		self.assertEqual(scope["location_code_erp"], {"8003"})
+
+	def test_inherit_is_union_of_tagged_users(self):
+		scope = utils.get_user_access_scope(MANAGER)
+		self.assertEqual(scope["cost_center"], {"990001", "990003"})
+		self.assertEqual(scope["location_code"], {"990101", "990103"})
+		self.assertEqual(scope["unit"], {"UAT-U1", "UAT-U2"})
+
+	def test_inherit_is_transitive(self):
+		self.assertEqual(utils.get_user_access_scope(HEAD), utils.get_user_access_scope(MANAGER))
+
+	def test_inheritance_cycle_is_ignored(self):
+		doc = frappe.get_doc("Finance user access", "UAT-FUA-LEAD-A")
+		doc.append("inherit_from_users", {"user": HEAD})
+		doc.flags.ignore_permissions = doc.flags.ignore_links = True
+		doc.save()
+		scope = utils.get_user_access_scope(HEAD)
+		self.assertEqual(scope["cost_center"], {"990001", "990003"})
+		self.assertEqual(utils.get_user_access_scope(LEAD_A), scope)
+
+	def test_saving_access_clears_other_users_cache(self):
+		before = utils.get_user_access_scope(MANAGER)
+		self.assertNotIn("990002", before["cost_center"])
+		doc = frappe.get_doc("Finance user access", "UAT-FUA-LEAD-A")
+		doc.append("units", {"unit": "UAT-U1"})
+		doc.flags.ignore_permissions = doc.flags.ignore_links = True
+		doc.save()
+		self.assertIn("990002", utils.get_user_access_scope(MANAGER)["cost_center"])
+
+	def test_get_allowed_functions_use_scope(self):
+		frappe.set_user(MANAGER)
+		self.assertEqual(utils.get_allowed_units(), {"UAT-U1", "UAT-U2"})
+		self.assertEqual(utils.get_allowed_cost_centers_erp(), {"9001", "9003"})
+		utils.get_allowed_units().add("MUTATED")
+		self.assertNotIn("MUTATED", utils.get_allowed_units())
+
+	def test_user_without_grants_is_empty_not_none(self):
+		make_user("uatest-nothing@example.com")
+		scope = utils.get_user_access_scope("uatest-nothing@example.com")
+		self.assertIsNotNone(scope)
+		self.assertTrue(all(v == set() for v in scope.values()))
+
+	def test_cannot_inherit_from_self(self):
+		doc = frappe.get_doc("Finance user access", "UAT-FUA-MANAGER")
+		doc.append("inherit_from_users", {"user": MANAGER})
+		doc.flags.ignore_permissions = doc.flags.ignore_links = True
+		self.assertRaises(frappe.ValidationError, doc.save)
+
+	def test_duplicate_grant_rows_are_dropped(self):
+		doc = frappe.get_doc("Finance user access", "UAT-FUA-MANAGER")
+		doc.append("inherit_from_users", {"user": LEAD_A})
+		doc.flags.ignore_permissions = doc.flags.ignore_links = True
+		doc.save()
+		self.assertEqual([r.user for r in doc.inherit_from_users], [LEAD_A, LEAD_B])
+
+
+class TestNarrowToUserAccess(IntegrationTestCase):
+	"""utils.narrow_to_user_access: report filters are cut down to the user's
+	own Cost Centers / Locations, not just their Units."""
+
+	USER = "uatest-narrow@example.com"
+
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		frappe.set_user("Administrator")
+		make_user(cls.USER)
+		_access(
+			cls.USER,
+			"UAT-FUA-NARROW",
+			mapping=[
+				{
+					"unit": "UAT-N",
+					"cost_center": "990411",
+					"cost_center_erp": "9411",
+					"location_code": "990421",
+					"location_code_erp": "8421",
+				}
+			],
+		)
+
+	def setUp(self):
+		utils.clear_user_access_scope_cache()
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		utils.clear_user_access_scope_cache()
+
+	def test_admin_unchanged(self):
+		self.assertEqual(utils.narrow_to_user_access("1,2", None, "x", None), ("1,2", None, "x", None))
+
+	def test_nothing_requested_means_all_allowed(self):
+		frappe.set_user(self.USER)
+		self.assertEqual(utils.narrow_to_user_access(), ("990411", "990421", "9411", "8421"))
+
+	def test_foreign_values_dropped(self):
+		frappe.set_user(self.USER)
+		cc, loc, cc_erp, loc_erp = utils.narrow_to_user_access("990411,123", "999", ["9411", "1"], "")
+		self.assertEqual((cc, cc_erp, loc_erp), ("990411", "9411", "8421"))
+		# Only foreign values requested: matches nothing, never "" (= any).
+		self.assertEqual(loc, utils.NO_ACCESS)
+
+	def test_unit_only_mapping_row_grants_whole_unit(self):
+		frappe.set_user("Administrator")
+		_force_insert({"doctype": "Cost Center", "set_id": "UAT-N2", "cost_center": "9412"}, "990412")
+		doc = frappe.get_doc("Finance user access", "UAT-FUA-NARROW")
+		doc.append("mapping", {"unit": "UAT-N2"})
+		doc.flags.ignore_permissions = doc.flags.ignore_links = True
+		doc.save()
+		self.assertIn("990412", utils.get_user_access_scope(self.USER)["cost_center"])
