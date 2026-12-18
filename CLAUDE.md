@@ -95,7 +95,7 @@ Back steps back.
 | Styles (`.tfss` scope, `--t-*` variables) | `frontend/src/styles/tfss.css` |
 | User guide text (Home section) | `frontend/src/data/userGuideContent.js` |
 
-The payload is cached in Redis under `budget_mis:explorer7:{fy}:{scope}`,
+The payload is cached in Redis under `budget_mis:explorer8:{fy}:{scope hash}`,
 stamped with when it was built, and kept for a day. A copy under 5 minutes old
 is served as is; an older one is served at once while a background job
 (`refresh_explorer_cache`, deduplicated per key) rebuilds it, so only a cold

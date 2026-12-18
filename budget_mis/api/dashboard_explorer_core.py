@@ -129,14 +129,25 @@ def build_item_index(structure):
 	return items, index
 
 
-def explorer_entries(settings, allowed_units=None):
+def _narrow(values, allowed):
+	return [v for v in values if str(v) in allowed]
+
+
+def explorer_entries(settings, allowed_units=None, scope=None):
 	"""One entry per grouped-unit row of every card that counts towards the
 	dashboard's Overall Grand Total.
 
 	settings: number_card_settings.get_combination_table_settings_1("Number Card").
 	allowed_units: None for an unrestricted user, else the set of units the
-	user may see. Like get_unit_wise_plan_budget, rows for other units are
-	left out (scoping is by unit, as on today's dashboard)."""
+	user may see; rows for other units are left out.
+	scope: None, or the user's full access (utils.get_user_access_scope, as
+	sets of strings) - then rows are also limited to the user's own Cost
+	Centers / Locations, not just their Units: each list is cut to the
+	allowed values, a row left with nothing on both sides is dropped, and
+	the entry carries the scope so an empty list ("any") still only matches
+	the user's own values (see budget_parent_matches / actual_row_matches)."""
+	if scope is not None:
+		allowed_units = scope["unit"]
 	entries = []
 	for card in settings or []:
 		for combo in card.get("combination_settings") or []:
@@ -146,18 +157,42 @@ def explorer_entries(settings, allowed_units=None):
 				unit = gu.get("unit")
 				if allowed_units is not None and str(unit) not in allowed_units:
 					continue
-				entries.append(
-					{
-						"card": card.get("label") or card.get("settings_doc"),
-						"settings_doc": card.get("settings_doc"),
-						"unit": unit,
-						"cost_centers": [c for c in gu.get("cost_centers") or [] if c],
-						"locations": [loc for loc in gu.get("locations") or [] if loc],
-						"cost_centers_erp": [c for c in gu.get("cost_centers_erp") or [] if c],
-						"locations_erp": [loc for loc in gu.get("locations_erp") or [] if loc],
-					}
-				)
+				entry = {
+					"card": card.get("label") or card.get("settings_doc"),
+					"settings_doc": card.get("settings_doc"),
+					"unit": unit,
+					"cost_centers": [c for c in gu.get("cost_centers") or [] if c],
+					"locations": [loc for loc in gu.get("locations") or [] if loc],
+					"cost_centers_erp": [c for c in gu.get("cost_centers_erp") or [] if c],
+					"locations_erp": [loc for loc in gu.get("locations_erp") or [] if loc],
+				}
+				if scope is not None and not _scope_entry(entry, scope):
+					continue
+				entries.append(entry)
 	return entries
+
+
+def _scope_entry(entry, scope):
+	"""Narrow an entry to the user's scope in place; False if nothing is left.
+	A side (budget / actual) whose configured list lost every value can match
+	nothing, so it is switched off rather than left empty (empty = any)."""
+	blocked = {}
+	for side, pairs in (
+		("budget", (("cost_centers", "cost_center"), ("locations", "location_code"))),
+		("actual", (("cost_centers_erp", "cost_center_erp"), ("locations_erp", "location_code_erp"))),
+	):
+		blocked[side] = False
+		for key, field in pairs:
+			if entry[key]:
+				entry[key] = _narrow(entry[key], scope[field])
+				if not entry[key]:
+					blocked[side] = True
+	if blocked["budget"] and blocked["actual"]:
+		return False
+	entry["scope"] = scope
+	entry["no_budget"] = blocked["budget"]
+	entry["no_actual"] = blocked["actual"]
+	return True
 
 
 def state_entries(settings, known_states=None):
@@ -290,10 +325,18 @@ def budget_parent_matches(entry, parent):
 	"""parent: a Finance Budget row {set_id, cost_center, location_code}."""
 	if str(parent.get("set_id")) != str(entry["unit"]):
 		return False
+	if entry.get("no_budget"):
+		return False
 	if entry["cost_centers"] and parent.get("cost_center") not in entry["cost_centers"]:
 		return False
 	if entry["locations"] and parent.get("location_code") not in entry["locations"]:
 		return False
+	scope = entry.get("scope")
+	if scope is not None:
+		if str(parent.get("cost_center")) not in scope["cost_center"]:
+			return False
+		if str(parent.get("location_code")) not in scope["location_code"]:
+			return False
 	return True
 
 
@@ -301,10 +344,18 @@ def actual_row_matches(entry, row):
 	"""row: a group_actuals_by_gl_mapping row."""
 	if str(row.get("business_unit")) != str(entry["unit"]):
 		return False
+	if entry.get("no_actual"):
+		return False
 	if entry["cost_centers_erp"] and row.get("deptid") not in entry["cost_centers_erp"]:
 		return False
 	if entry["locations_erp"] and row.get("operating_unit") not in entry["locations_erp"]:
 		return False
+	scope = entry.get("scope")
+	if scope is not None:
+		if str(row.get("deptid")) not in scope["cost_center_erp"]:
+			return False
+		if str(row.get("operating_unit")) not in scope["location_code_erp"]:
+			return False
 	return True
 
 

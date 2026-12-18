@@ -4,7 +4,9 @@ from budget_mis.api.dashboard_explorer_core import (
 	NON_STATE,
 	PairFinder,
 	StateFinder,
+	actual_row_matches,
 	aggregate,
+	budget_parent_matches,
 	build_item_index,
 	explorer_entries,
 	gl_breakup,
@@ -114,6 +116,53 @@ class TestExplorerCore(unittest.TestCase):
 		entries = explorer_entries(SETTINGS, allowed_units={"U2"})
 		self.assertEqual([e["unit"] for e in entries], ["U2"])
 		self.assertEqual(explorer_entries(SETTINGS, allowed_units=set()), [])
+
+	def test_entries_scoped_by_cost_center_and_location(self):
+		def scope(units, ccs, locs, cc_erp, loc_erp):
+			return {
+				"unit": set(units),
+				"cost_center": set(ccs),
+				"location_code": set(locs),
+				"cost_center_erp": set(cc_erp),
+				"location_code_erp": set(loc_erp),
+			}
+
+		# Same Unit, other Cost Center: the U1 row is dropped.
+		self.assertEqual(
+			explorer_entries(SETTINGS, scope=scope(["U1"], ["CC-X"], ["L-1"], ["9"], ["BLR"])), []
+		)
+		# U2's row is "any cost center / location": kept, but it only
+		# matches the user's own values.
+		(u2,) = explorer_entries(SETTINGS, scope=scope(["U2"], ["CC-B"], ["L-2"], ["2002"], ["MYS"]))
+		mine = {"set_id": "U2", "cost_center": "CC-B", "location_code": "L-2"}
+		other = {"set_id": "U2", "cost_center": "CC-C", "location_code": "L-2"}
+		self.assertTrue(budget_parent_matches(u2, mine))
+		self.assertFalse(budget_parent_matches(u2, other))
+		self.assertTrue(
+			actual_row_matches(u2, {"business_unit": "U2", "deptid": "2002", "operating_unit": "MYS"})
+		)
+		self.assertFalse(
+			actual_row_matches(u2, {"business_unit": "U2", "deptid": "3003", "operating_unit": "MYS"})
+		)
+
+	def test_entry_side_without_access_matches_nothing(self):
+		# Budget-side values allowed, ERP ones not: actuals side switched off.
+		(e,) = explorer_entries(
+			SETTINGS,
+			scope={
+				"unit": {"U1"},
+				"cost_center": {"CC-A"},
+				"location_code": {"L-1"},
+				"cost_center_erp": set(),
+				"location_code_erp": set(),
+			},
+		)
+		self.assertTrue(
+			budget_parent_matches(e, {"set_id": "U1", "cost_center": "CC-A", "location_code": "L-1"})
+		)
+		self.assertFalse(
+			actual_row_matches(e, {"business_unit": "U1", "deptid": "1001", "operating_unit": "BLR"})
+		)
 
 	def test_budget_and_actuals_land_on_the_same_cell(self):
 		entries = explorer_entries(SETTINGS)

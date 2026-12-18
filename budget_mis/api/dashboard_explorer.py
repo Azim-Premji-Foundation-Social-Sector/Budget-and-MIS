@@ -9,10 +9,11 @@ Two endpoints:
   for a range of months, actuals only, as in the Budget vs Actuals
   drill-down.
 
-Both ALWAYS scope to the session user (get_allowed_units), whether reached
-over HTTP or from Python. They don't use is_direct_http_call, so there is
-no unscoped path to them. Scoping is by unit, as on today's dashboard
-(get_unit_wise_plan_budget).
+Both ALWAYS scope to the session user (utils.get_user_access_scope), whether
+reached over HTTP or from Python. They don't use is_direct_http_call, so
+there is no unscoped path to them. Scoping is by Unit AND the user's own
+Cost Centers / Locations (explorer_entries' scope): Unit alone showed a user
+granted one combination their whole Unit.
 
 check_parity(financial_year) is not whitelisted. Run it on a site with
     bench --site <site> execute budget_mis.api.dashboard_explorer.check_parity --kwargs "{'financial_year': '2026-27'}"
@@ -20,6 +21,8 @@ to compare the Explore totals with the unit-wise plan budget (Monthly MIS)
 and Budget vs Actuals.
 """
 
+import hashlib
+import json
 import re
 import time
 
@@ -47,7 +50,7 @@ from budget_mis.api.number_card_settings import (
 	get_combination_table_settings_1,
 	resolve_grouped_units_tree,
 )
-from budget_mis.utils import get_allowed_units, guest_api
+from budget_mis.utils import get_user_access_scope, guest_api
 
 _FY_RE = re.compile(r"^(\d{4})-(\d{2})$")
 # A copy younger than _FRESH_SEC is served as is. An older one is still served
@@ -137,9 +140,29 @@ def _budget_rows(financial_year, units):
 
 
 def _scope():
-	"""The units the session user may see (None = all)."""
-	allowed = get_allowed_units()
-	return None if allowed is None else {str(u) for u in allowed}
+	"""The session user's access as {field: set of str} (None = all)."""
+	scope = get_user_access_scope()
+	return None if scope is None else {k: {str(v) for v in vals} for k, vals in scope.items()}
+
+
+def _scope_key(scope):
+	"""Cache-key part for a resolved scope (developer-notes trap 3): two
+	users with the same Units but different Cost Centers must not share."""
+	if scope is None:
+		return "all"
+	blob = json.dumps({k: sorted(v) for k, v in sorted(scope.items())}, separators=(",", ":"))
+	return hashlib.sha1(blob.encode()).hexdigest()
+
+
+_EMPTY = {
+	"years": [],
+	"last_periods": [],
+	"entries": [],
+	"states": [],
+	"sub_ous": [],
+	"items": [],
+	"rows": [],
+}
 
 
 def _labels(entries):
@@ -233,13 +256,14 @@ def _labels(entries):
 	]
 
 
-def build_explorer_data(financial_year, allowed_units):
+def build_explorer_data(financial_year, scope):
+	"""scope: None (everything) or the user's access, as _scope() returns."""
 	start = _parse_fy(financial_year)
 	# Actuals are synced for the current and previous financial year only; the
 	# previous year is loaded for the "same months last year" comparison.
 	years = [_fy_label(start - 1), _fy_label(start)]
 
-	entries = explorer_entries(get_combination_table_settings_1("Number Card"), allowed_units)
+	entries = explorer_entries(get_combination_table_settings_1("Number Card"), scope=scope)
 	items, item_index = build_item_index(_get_expense_structure())
 	sequence_map = _get_sequence_map()
 	units = {str(e["unit"]) for e in entries}
@@ -276,21 +300,12 @@ def build_explorer_data(financial_year, allowed_units):
 @guest_api
 def get_explorer_data(financial_year: str):
 	_parse_fy(financial_year)
-	allowed_units = _scope()
-	if allowed_units is not None and not allowed_units:
-		return {
-			"years": [],
-			"last_periods": [],
-			"entries": [],
-			"states": [],
-			"sub_ous": [],
-			"items": [],
-			"rows": [],
-		}
+	scope = _scope()
+	if scope is not None and not scope["unit"]:
+		return dict(_EMPTY)
 
 	# Cache key built from the RESOLVED scope (developer-notes trap 3).
-	scope_key = "all" if allowed_units is None else ",".join(sorted(allowed_units))
-	cache_key = f"budget_mis:explorer7:{financial_year}:{scope_key}"
+	cache_key = f"budget_mis:explorer8:{financial_year}:{_scope_key(scope)}"
 	cached = frappe.cache().get_value(cache_key)
 	if cached is not None:
 		if time.time() - cached["at"] > _FRESH_SEC:
@@ -300,18 +315,19 @@ def get_explorer_data(financial_year: str):
 				job_id=cache_key,
 				deduplicate=True,
 				financial_year=financial_year,
-				allowed_units=None if allowed_units is None else sorted(allowed_units),
+				scope=None if scope is None else {k: sorted(v) for k, v in scope.items()},
 				cache_key=cache_key,
 			)
 		return cached["data"]
-	return refresh_explorer_cache(financial_year, allowed_units, cache_key)
+	return refresh_explorer_cache(financial_year, scope, cache_key)
 
 
-def refresh_explorer_cache(financial_year, allowed_units, cache_key):
+def refresh_explorer_cache(financial_year, scope, cache_key):
 	"""Build the payload and keep it, stamped with when it was built. Runs in
-	the request on a cold cache, else as a background job (see above)."""
-	units = None if allowed_units is None else set(allowed_units)
-	result = build_explorer_data(financial_year, units)
+	the request on a cold cache, else as a background job (see above), which
+	gets the scope resolved in the request, never the worker's own user."""
+	scope = None if scope is None else {k: set(v) for k, v in scope.items()}
+	result = build_explorer_data(financial_year, scope)
 	frappe.cache().set_value(cache_key, {"at": time.time(), "data": result}, expires_in_sec=_KEEP_SEC)
 	return result
 
@@ -347,10 +363,10 @@ def get_explorer_gl_breakup(
 		except (TypeError, ValueError):
 			frappe.throw(_("Invalid sequence_ids"))
 
-	allowed_units = _scope()
-	if allowed_units is not None and not allowed_units:
+	scope = _scope()
+	if scope is not None and not scope["unit"]:
 		return []
-	all_entries = explorer_entries(get_combination_table_settings_1("Number Card"), allowed_units)
+	all_entries = explorer_entries(get_combination_table_settings_1("Number Card"), scope=scope)
 	pairs = set()
 	for pair in idx:
 		if isinstance(pair, list | tuple) and len(pair) == 2:
