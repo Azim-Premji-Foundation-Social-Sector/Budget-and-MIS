@@ -123,7 +123,10 @@ inherited Users; transitive, cycles ignored). Rules to keep:
 - Scoping by Unit alone is not enough: a user granted one Cost Center +
   Location in a Unit would see the whole Unit. After the Unit check, pass
   the request's cost center / location filters through
-  `utils.narrow_to_user_access()` (before any cache key).
+  `utils.narrow_to_user_access()` (before any cache key). Done in Budget
+  Summary (page, YTD, export) and Budget vs Actual (report, export, GL
+  drill-down). Monthly MIS, Foundation Consolidated, adjustments, ERP
+  actuals and Budi still scope by Unit only.
 - The sets are independent, not (cost center, location) pairs: granting
   (CC-A, Loc-X) and (CC-B, Loc-Y) also matches CC-A + Loc-Y wherever the
   sets are checked separately. Known gap, to be fixed with pair-exact
