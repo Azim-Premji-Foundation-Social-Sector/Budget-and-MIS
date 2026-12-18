@@ -125,7 +125,9 @@ inherited Users; transitive, cycles ignored). Rules to keep:
   the request's cost center / location filters through
   `utils.narrow_to_user_access()` (before any cache key). Done in Budget
   Summary (page, YTD, export) and Budget vs Actual (report, export, GL
-  drill-down). Monthly MIS, Foundation Consolidated, adjustments, ERP
+  drill-down). The Home explorer passes the whole scope to
+  `explorer_entries(scope=...)` and keys its cache on a hash of it.
+  Monthly MIS, Foundation Consolidated, adjustments, ERP
   actuals and Budi still scope by Unit only.
 - The sets are independent, not (cost center, location) pairs: granting
   (CC-A, Loc-X) and (CC-B, Loc-Y) also matches CC-A + Loc-Y wherever the
