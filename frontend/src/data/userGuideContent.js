@@ -963,7 +963,7 @@ export const GUIDE_SECTIONS = [
       <p>Settings & Master Data is where the underlying reference information behind every other report lives - Units, Cost Centers, GL Codes, Location Codes, Financial Years, and more. Most people won't need to touch this often; it's mainly for Finance/Admin users keeping the system's master data up to date.</p>
 
       <h3>What's in here</h3>
-      <p>Opening this module shows a sidebar listing every record type you can manage: Master Settings, ERP Credentials, App Module Settings, Cost Center, Unit, GL Code, Location Code, State, Expenses, Expenses Line Items, Financial Year List, Months List, Operating Units, Grant Division Details, Import Templates, Finance User Access, AI Assistant Guide, and Overview Number Cards Settings.</p>
+      <p>Opening this module shows a sidebar listing every record type you can manage: Master Settings, ERP Credentials, App Module Settings, Cost Center, Unit, GL Code, Location Code, State, Expenses, Expenses Line Items, Financial Year List, Months List, Operating Units, Grant Division Details, Import Templates, AI Assistant Guide, and Overview Number Cards Settings.</p>
 
       <h3>Working with a record type</h3>
       <ul>
@@ -986,6 +986,24 @@ export const GUIDE_SECTIONS = [
 			"circle-user"
 		)}At the bottom of the sidebar, your name opens the same account menu as your picture in the top bar.</li>
       </ul>
+    `,
+	},
+	{
+		id: "users-access",
+		title: "Users & Access",
+		icon: "users",
+		moduleName: "users_access",
+		summary: "Who can sign in, and what data they can see. (Admin only)",
+		html: `
+      <p><strong>This module only appears for System Manager accounts.</strong></p>
+      <p>Users &amp; Access brings together everything about people and their permissions, in its own sidebar:</p>
+      <ul>
+        <li>${icon("users")}<strong>Users</strong> - every account that can sign in. Open one to see or change its name, email, roles and whether it is enabled.</li>
+        <li>${icon(
+			"user-check"
+		)}<strong>Finance User Access</strong> - which Units, Cost Centers and Location Codes each user can see in the reports.</li>
+      </ul>
+      <p>Both work like the lists in Settings &amp; Master Data: search, filter, sort, pick columns, and click a row to open it.</p>
     `,
 	},
 	{
