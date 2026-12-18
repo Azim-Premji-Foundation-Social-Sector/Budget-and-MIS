@@ -4,7 +4,7 @@
   the assistant and the account menu on the right. The breadcrumb trail is
   derived fresh from the current route + pageTitle on every render. -->
 	<div
-		class="relative z-10 flex h-11 flex-shrink-0 items-center gap-4 border-b border-outline-gray-1 bg-surface-white px-5"
+		class="relative z-10 flex h-12 flex-shrink-0 items-center gap-4 border-b border-outline-gray-1 bg-surface-white px-5"
 	>
 		<div class="flex min-w-0 flex-1 items-center gap-2 self-stretch">
 			<!-- Logo and app name: a plain link to Home. While the sidebar is
