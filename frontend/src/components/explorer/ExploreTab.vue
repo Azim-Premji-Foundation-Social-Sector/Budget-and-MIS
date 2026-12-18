@@ -334,16 +334,22 @@
 						<label
 							v-for="o in panelOptions"
 							:key="o.v"
-							:class="{ z: !o.amount && !o.on, ns: o.v === NON_STATE }"
+							:class="{ z: !o.has && !o.on, ns: o.v === NON_STATE }"
 						>
 							<input
 								type="checkbox"
 								:checked="o.on"
-								:disabled="!o.amount && !o.on"
+								:disabled="!o.has && !o.on"
 								@change="tick(o.v, $event.target.checked)"
 							/>
 							<span>{{ o.v }}</span>
-							<small class="t-num">{{ o.amount ? fmt(o.amount) : "none" }}</small>
+							<small class="t-num">{{
+								o.amount
+									? fmt(o.amount)
+									: o.actual
+									? `${fmt(o.actual)} actual`
+									: "none"
+							}}</small>
 						</label>
 						<div v-if="!panelOptions.length" class="fmore">Nothing matches</div>
 					</div>
@@ -713,26 +719,40 @@ function clearPanel() {
 const panelOptions = computed(() => {
 	const k = panel.value;
 	if (!k || !data.value) return [];
+	// Budget per value; actuals too, so a value with spend but no budget
+	// (e.g. an initiative funded without a budget line) is still listed.
 	const amounts = new Map();
+	const actuals = new Map();
 	const all = new Set();
 	for (const r of data.value.records) {
 		if (r.y !== Y.value) continue;
 		all.add(r[k]);
-		if (inPeriod(r) && passes(r, st.value.sel, k))
+		if (inPeriod(r) && passes(r, st.value.sel, k)) {
 			amounts.set(r[k], (amounts.get(r[k]) || 0) + r.b);
+			actuals.set(r[k], (actuals.get(r[k]) || 0) + r.a);
+		}
 	}
 	const chosen = st.value.sel[k];
 	const term = panelQ.value.trim().toLowerCase();
 	const order = ORDER[k];
 	const list = [...all]
 		.filter((v) =>
-			term ? String(v).toLowerCase().includes(term) : amounts.get(v) || chosen.has(v)
+			term
+				? String(v).toLowerCase().includes(term)
+				: amounts.get(v) || actuals.get(v) || chosen.has(v)
 		)
-		.map((v) => ({ v, amount: amounts.get(v) || 0, on: chosen.has(v) }))
+		.map((v) => {
+			const amount = amounts.get(v) || 0;
+			const actual = actuals.get(v) || 0;
+			return { v, amount, actual, has: !!(amount || actual), on: chosen.has(v) };
+		})
 		.sort((a, b) =>
 			order
 				? order.indexOf(a.v) - order.indexOf(b.v)
-				: b.on - a.on || b.amount - a.amount || String(a.v).localeCompare(String(b.v))
+				: b.on - a.on ||
+				  b.amount - a.amount ||
+				  b.actual - a.actual ||
+				  String(a.v).localeCompare(String(b.v))
 		)
 		.slice(0, 200);
 	// "Non State based" goes below every state, as in the tables.
