@@ -13,6 +13,7 @@ from budget_mis.utils import (
 	get_allowed_location_codes_erp,
 	get_allowed_units,
 	guest_api,
+	narrow_to_user_access,
 	require_unit_access,
 )
 
@@ -270,6 +271,12 @@ def _combined_actuals_report(
 				if not allowed_units:
 					return []
 				unit = ",".join(sorted(allowed_units))
+		# Within those Units, only the user's own Cost Centers / Locations
+		# (budget side by doc name, actuals side by ERP code). The theme path
+		# below already narrows each card row the same way.
+		cost_center, location_code, erp_cost_center_value, erp_loc_value = narrow_to_user_access(
+			cost_center, location_code, erp_cost_center_value, erp_loc_value
+		)
 
 	# group_actuals_ytd (api/grouped_actuals.py) already checks its own
 	# server-side cache first and only redoes the real ERP fetch + GL-code/
@@ -436,6 +443,10 @@ def get_actual_gl_breakup(
 				if not allowed_units:
 					return []
 				unit = ",".join(sorted(allowed_units))
+		# Only the user's own Cost Centers / Locations (ERP codes here).
+		erp_cost_center_value, erp_loc_value = narrow_to_user_access(
+			erp_cost_center=erp_cost_center_value, erp_location=erp_loc_value
+		)[2:]
 
 	formatted = get_accounting_period_from_month(month, financial_year)
 	result = group_actuals_by_gl_code(

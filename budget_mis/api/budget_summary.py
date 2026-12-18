@@ -5,7 +5,7 @@ from frappe import _
 
 from budget_mis.api.helper import normalize, to_number
 from budget_mis.api.response_crypto import is_direct_http_call, require_login, whitelist
-from budget_mis.utils import get_allowed_units, guest_api, require_unit_access
+from budget_mis.utils import get_allowed_units, guest_api, narrow_to_user_access, require_unit_access
 
 # Process-local caches for two Expenses-derived lookups get_budget_ytd_by_
 # sequence rebuilds from scratch on EVERY call despite neither depending on
@@ -153,6 +153,8 @@ def get_budget_summary(
 				if not allowed_units:
 					return []
 				units = ",".join(sorted(allowed_units))
+		# Within those Units, only the user's own Cost Centers / Locations.
+		cost_center, location_code = narrow_to_user_access(cost_center, location_code)[:2]
 
 	# ------------------------------------------------------------
 	# FETCH TEMPLATE
@@ -399,6 +401,8 @@ def get_budget_ytd_by_sequence(
 				if not allowed_units:
 					return []
 				units = ",".join(sorted(allowed_units))
+		# Within those Units, only the user's own Cost Centers / Locations.
+		cost_center, location_code = narrow_to_user_access(cost_center, location_code)[:2]
 
 	MONTHS = [
 		"april",
@@ -1001,6 +1005,8 @@ def export_phase_sheet_excel(
 			frappe.PermissionError,
 			title=_("Not Permitted"),
 		)
+	# get_budget_summary below is an internal call (no scoping of its own).
+	cost_center, location_code = narrow_to_user_access(cost_center, location_code)[:2]
 
 	wb = Workbook()
 
