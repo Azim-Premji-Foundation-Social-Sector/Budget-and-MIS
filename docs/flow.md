@@ -30,6 +30,10 @@ the Vue app, `ai/assistant.py`) is separate and unchanged.
 - **Asks when unsure.** `INSTRUCTIONS` has a "Clarifying" section: the agent asks the user one short question when a request is genuinely ambiguous (units, month, metric, head), but not where a default applies ("so far", "across the units"), and after two failed tool calls it stops and says what it needs instead of trying other tools.
 - **Tables and charts.** Flow's chat renders Markdown (tables, code blocks) but cannot draw graphics, and a tool cannot inject a chart widget. Tables come from the model, per the instructions. `chart_actuals` builds a block-character bar chart (in a code block) plus a Markdown table for budget vs actual or utilization per Unit, Operating Unit or head. It fetches the figures itself (`get_actuals_by_group` shares the code): when the model copied numbers into a chart tool it got them wrong. Results are cached 5 minutes per user (the key carries the session user).
 
+## Skill
+
+The agent has one **Flow Skill**, "Budget MIS: data, reports and how to answer": the data model, the terms (Operating Unit, Sub Operating Unit, State, Head...), which report answers what, how figures are worked out, and common traps. It lives on the site (Desk: Flow Skill) with **Available to All Agents** on, because Flow won't let a code-owned (system-generated) agent's Skills be changed in Desk. Its text is kept in [flow-skill-budget-mis.md](flow-skill-budget-mis.md): edit both together. To attach it to this agent only, add it to the agent in `agents()` in code.
+
 ## Opening it from the Vue app
 
 Frappe adds Flow's **launcher** script to `/budget-mis` pages (this app lists
