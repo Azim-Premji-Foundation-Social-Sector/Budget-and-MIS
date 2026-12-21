@@ -1,15 +1,9 @@
-# Flow Skill: Budget MIS analyst
-
-**Title:** Budget MIS: data, reports and how to answer
-
-**Description** (when Flow should use it):
-How the Foundation's budget and actuals are recorded, grouped and reported in Budget MIS, and how to answer questions about them correctly. Use for any question about budget, actual spend, utilisation, Operating Units, units, heads, Monthly MIS, Budget vs Actuals, Trial Balance or why two figures differ.
-
-**Settings:** Enabled. Available to All Agents: on (Flow does not allow changing a code-owned agent's skills in Desk). User Invocable: on.
-
+---
+name: budget-mis
+description: How the Foundation's budget and actuals are recorded, grouped and reported in Budget MIS, and how to answer questions about them correctly. Use for any question about budget, actual spend, utilisation, Operating Units, units, heads, Monthly MIS, Budget vs Actuals, Trial Balance or why two figures differ.
 ---
 
-## Instructions
+# Budget MIS: data, reports and how to answer
 
 ### 1. What the data is
 

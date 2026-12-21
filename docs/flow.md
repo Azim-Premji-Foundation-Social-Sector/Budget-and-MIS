@@ -32,7 +32,7 @@ the Vue app, `ai/assistant.py`) is separate and unchanged.
 
 ## Skill
 
-The agent has one **Flow Skill**, "Budget MIS: data, reports and how to answer": the data model, the terms (Operating Unit, Sub Operating Unit, State, Head...), which report answers what, how figures are worked out, and common traps. It lives on the site (Desk: Flow Skill) with **Available to All Agents** on, because Flow won't let a code-owned (system-generated) agent's Skills be changed in Desk. Its text is kept in [flow-skill-budget-mis.md](flow-skill-budget-mis.md): edit both together. To attach it to this agent only, add it to the agent in `agents()` in code.
+The app ships one **Flow Skill**, [`skills/budget-mis/SKILL.md`](../skills/budget-mis/SKILL.md): the data model, the terms (Operating Unit, Sub Operating Unit, State, Head...), which report answers what, how figures are worked out, access and common traps. On migrate Flow syncs every installed app's `skills/<name>/SKILL.md` into a locked Flow Skill named `<app>/<name>` (here `budget_mis/budget-mis`), and the agent lists it through `skills=["budget-mis"]` in `agents()`. Edit the file, not the Flow Skill in Desk; the folder name must match the frontmatter `name`.
 
 ## Opening it from the Vue app
 

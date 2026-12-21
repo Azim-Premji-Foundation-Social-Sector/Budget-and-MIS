@@ -693,6 +693,8 @@ def agents() -> list[Agent]:
 			description="Answers budget, actuals and Monthly MIS questions for the units you can see. Read-only.",
 			instructions=_instructions(name),
 			tools=TOOLS,
+			# skills/budget-mis/SKILL.md, synced by Flow on migrate as budget_mis/budget-mis
+			skills=["budget-mis"],
 		)
 	]
 
