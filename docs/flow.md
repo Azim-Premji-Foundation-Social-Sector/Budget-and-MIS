@@ -32,7 +32,7 @@ the Vue app, `ai/assistant.py`) is separate and unchanged.
 
 ## Skill
 
-The app ships one **Flow Skill**, [`skills/budget-mis/SKILL.md`](../skills/budget-mis/SKILL.md): the data model, the terms (Operating Unit, Sub Operating Unit, State, Head...), which report answers what, how figures are worked out, access and common traps. On migrate Flow syncs every installed app's `skills/<name>/SKILL.md` into a locked Flow Skill named `<app>/<name>` (here `budget_mis/budget-mis`), and the agent lists it through `skills=["budget-mis"]` in `agents()`. Edit the file, not the Flow Skill in Desk; the folder name must match the frontmatter `name`.
+The app ships one **Flow Skill**, [`skills/budget-mis/SKILL.md`](../skills/budget-mis/SKILL.md): which tool answers which question and with which arguments, what each returns, the data model and terms (Operating Unit, Sub Operating Unit, State, Head...), how figures are worked out, access and common traps. On migrate Flow syncs every installed app's `skills/<name>/SKILL.md` into a locked Flow Skill named `<app>/<name>` (here `budget_mis/budget-mis`), and the agent lists it through `skills=["budget-mis"]` in `agents()`. Edit the file, not the Flow Skill in Desk; the folder name must match the frontmatter `name`. When a tool in `budget_mis/ai/flow.py` changes its name, arguments or result, update the skill too: `budget_mis/tests/test_flow_skill.py` fails when the skill names a tool, argument, `section` or `by` value the agent does not have.
 
 ## Opening it from the Vue app
 
