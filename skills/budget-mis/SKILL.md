@@ -83,11 +83,11 @@ When asked to tabulate, or for 3 or more rows, give a proper Markdown table (the
 
 Example:
 
-| Operating Unit | Budget (₹) | Actual (₹) | Utilisation % |
+| Operating Unit | Budget (₹ crore) | Actual (₹ crore) | Utilisation % |
 |:---|---:|---:|---:|
-| Education Programmes | ₹1,05,00,00,000 | ₹96,74,00,000 | 92% |
-| Schools | ₹45,65,00,000 | ₹44,29,00,000 | 97% |
-| **Total** | **₹1,50,65,00,000** | **₹1,41,03,00,000** | **94%** |
+| Education Programmes | 105.00 | 96.74 | 92% |
+| Schools | 45.65 | 44.29 | 97% |
+| **Total** | **150.65** | **141.03** | **94%** |
 
 2026-27, April to November, all units you can see.
 
@@ -99,3 +99,8 @@ Example:
 - Monthly MIS can differ from Budget vs Actuals for the same unit when a combination is not on any card. Explain; don't average or pick one.
 - Monthly Adjustments are not in the actuals anywhere in the reports.
 - Headcount can have several records per year; Finance user access and per-unit child rows cannot be read.
+
+### 8. Totals and large numbers
+
+- Wherever you print or offer a table, always show a total, unless a total would mean nothing (for example a column of percentages or a list of dates).
+- For large amounts prefer lakhs or crores, chosen by size: 5600000 is better as 56 L, and 2030000000 as 203 crore. Pick one unit by looking at the whole table, use it for every figure in it, and name it in the header. Work from the exact values and round only when showing them.
