@@ -3241,6 +3241,11 @@ lucide-static@^0.545.0:
   resolved "https://registry.npmjs.org/lucide-static/-/lucide-static-0.545.0.tgz"
   integrity sha512-2i81WNw3y+sN17gG75DKZbd43pGJREyoAQRK5IG8djCWhISoK6Ri1ovbKwOjFR+St2LHTQhu+EJygmUIWMotew==
 
+lucide-static@^1.94.0:
+  version "1.94.0"
+  resolved "https://registry.yarnpkg.com/lucide-static/-/lucide-static-1.94.0.tgz#c960d997fc914315abe616d0de1095bfacf81c6f"
+  integrity sha512-g/BZwgqPboPZwtf7CUJgHCK//zBBzVB4xbFRSBEgY6vad5fFY+YkgIWvRtsxQHnW8QM1WlAkrL/wD48xk8QmuQ==
+
 magic-string@^0.30.17, magic-string@^0.30.21, magic-string@^0.30.3:
   version "0.30.21"
   resolved "https://registry.npmjs.org/magic-string/-/magic-string-0.30.21.tgz"
