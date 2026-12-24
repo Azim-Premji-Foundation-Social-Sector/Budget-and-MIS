@@ -26,4 +26,7 @@ jobs:
       - name: Install and run pip-audit
         run: |
           pip install pip-audit
-          pip-audit --desc on .
+          # CVE-2026-137940 (Pillow ImageMath INT32_MIN divide/modulo, via
+          # python-pptx): no fixed release yet, and nothing here calls
+          # ImageMath. Remove this ignore once a fixed Pillow ships.
+          pip-audit --desc on --ignore-vuln CVE-2026-137940 .
