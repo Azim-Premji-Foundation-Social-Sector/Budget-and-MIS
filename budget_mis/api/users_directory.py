@@ -14,15 +14,30 @@ ADMIN_ROLES = ("System Manager", "Finance MIS Admin")
 
 
 @guest_api
-def get_users_directory():
+def get_users_directory(filters: str | dict | None = None):
 	"""Every user except Guest, newest first. System Manager only, on every
-	call: the list exposes other people's emails and access."""
+	call: the list exposes other people's emails and access.
+
+	`filters` is the page's Filter popover (FilterEditor.vue): User fields as
+	{fieldname: value | [operator, value]}, applied by frappe.get_all, which
+	checks the field names."""
 	if "System Manager" not in frappe.get_roles():
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
+	filters = frappe.parse_json(filters) if isinstance(filters, str) else filters
+	if filters is not None and not isinstance(filters, dict):
+		frappe.throw(_("Filters must be an object of field: value"))
+	conditions = [["User", "name", "!=", "Guest"]]
+	valid_columns = set(frappe.get_meta("User").get_valid_columns())
+	for field, value in (filters or {}).items():
+		if field not in valid_columns:
+			frappe.throw(_("Cannot filter Users by {0}").format(field))
+		op, val = value if isinstance(value, list) and len(value) == 2 else ("=", value)
+		conditions.append(["User", field, op, val])
+
 	users = frappe.get_all(
 		"User",
-		filters={"name": ["!=", "Guest"]},
+		filters=conditions,
 		fields=[
 			"name",
 			"full_name",
@@ -98,3 +113,82 @@ def _access_summary(user, roles, unit_labels):
 		"cost_centers": len(scope.get("cost_center") or ()),
 		"location_codes": len(scope.get("location_code") or ()),
 	}
+
+
+def _require_system_manager():
+	if "System Manager" not in frappe.get_roles():
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+
+def _assignable_roles():
+	"""Roles a new user can be given from the quick form: every enabled role
+	except the automatic ones (Guest, All, ...) and Administrator."""
+	return frappe.get_all(
+		"Role",
+		filters={
+			"disabled": 0,
+			"name": ["not in", (*AUTOMATIC_ROLES, "Administrator")],
+		},
+		pluck="name",
+		order_by="name asc",
+	)
+
+
+@guest_api
+def get_new_user_options():
+	"""Choices for the Add user quick form: roles and role profiles."""
+	_require_system_manager()
+	return {
+		"roles": sorted(_assignable_roles(), key=_role_order),
+		"role_profiles": frappe.get_all("Role Profile", pluck="name", order_by="name asc"),
+	}
+
+
+@guest_api(methods=["POST"])
+def create_user(
+	email: str,
+	first_name: str,
+	last_name: str | None = None,
+	roles: str | list | None = None,
+	role_profiles: str | list | None = None,
+	send_welcome_email: int | bool = 1,
+):
+	"""The Add user quick form, like Desk's User quick entry: email, name,
+	role profiles (or roles) and the welcome email. System Manager only."""
+	_require_system_manager()
+
+	email = (email or "").strip().lower()
+	first_name = (first_name or "").strip()
+	if not first_name:
+		frappe.throw(_("First name is required"))
+	frappe.utils.validate_email_address(email, throw=True)
+	if frappe.db.exists("User", email):
+		frappe.throw(_("A user with email {0} already exists").format(email), frappe.DuplicateEntryError)
+
+	roles = frappe.parse_json(roles) if isinstance(roles, str) else roles or []
+	role_profiles = (
+		frappe.parse_json(role_profiles) if isinstance(role_profiles, str) else role_profiles or []
+	)
+	allowed_roles = set(_assignable_roles())
+	bad = [r for r in roles if r not in allowed_roles]
+	if bad:
+		frappe.throw(_("Unknown or protected roles: {0}").format(", ".join(bad)))
+	for rp in role_profiles:
+		if not frappe.db.exists("Role Profile", rp):
+			frappe.throw(_("Role Profile {0} not found").format(rp))
+
+	user = frappe.get_doc(
+		{
+			"doctype": "User",
+			"email": email,
+			"first_name": first_name,
+			"last_name": (last_name or "").strip() or None,
+			"send_welcome_email": 1 if frappe.utils.cint(send_welcome_email) else 0,
+			# A role profile replaces the roles on save (User.populate_role_profile_roles),
+			# so roles picked by hand only apply when no profile is chosen.
+			"role_profiles": [{"role_profile": rp} for rp in role_profiles],
+			"roles": [] if role_profiles else [{"role": r} for r in roles],
+		}
+	)
+	user.insert()
+	return {"name": user.name, "full_name": user.full_name}

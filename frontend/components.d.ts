@@ -45,6 +45,7 @@ declare module 'vue' {
     MisAmount: typeof import('./src/components/monthlyMis/MisAmount.vue')['default']
     MobileNav: typeof import('./src/components/MobileNav.vue')['default']
     MobileShell: typeof import('./src/components/MobileShell.vue')['default']
+    NewUserDialog: typeof import('./src/components/users/NewUserDialog.vue')['default']
     NoTemplateModal: typeof import('./src/components/budgetImportTemplate/NoTemplateModal.vue')['default']
     NumberCard: typeof import('./src/components/NumberCard.vue')['default']
     PageHeader: typeof import('./src/components/PageHeader.vue')['default']
