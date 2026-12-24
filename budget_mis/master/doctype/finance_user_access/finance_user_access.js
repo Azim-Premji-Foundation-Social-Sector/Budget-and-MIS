@@ -75,7 +75,9 @@ const ea_esc = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
 
 function effective_access_body(data) {
 	if (data.unrestricted) {
-		return `<p class="ea-note">${__("This user is a Finance admin and can see everything.")}</p>`;
+		return `<p class="ea-note">${__(
+			"This user is a Finance admin and can see everything."
+		)}</p>`;
 	}
 	const c = data.counts || {};
 	const d = data.details || {};
@@ -122,7 +124,9 @@ function effective_access_body(data) {
 function effective_access_group(title, sections) {
 	return `<div class="ea-heading">${ea_esc(title)}</div>
 		<div class="ea-list">${sections
-			.map(([label, count, rows, cols]) => effective_access_section(label, count, rows, cols))
+			.map(([label, count, rows, cols]) =>
+				effective_access_section(label, count, rows, cols)
+			)
 			.join("")}</div>`;
 }
 
@@ -148,7 +152,12 @@ function effective_access_section(label, count, rows, cols) {
 					.map(
 						(row) =>
 							`<tr>${cols
-								.map((col) => `<td class="${col.cls || ""}">${ea_esc(row[col.field])}</td>`)
+								.map(
+									(col) =>
+										`<td class="${col.cls || ""}">${ea_esc(
+											row[col.field]
+										)}</td>`
+								)
 								.join("")}</tr>`
 					)
 					.join("")}</tbody>
