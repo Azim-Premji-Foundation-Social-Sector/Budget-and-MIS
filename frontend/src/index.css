@@ -174,6 +174,17 @@ sidebar's assistant card. */
   transform: translateZ(0);
 }
 
+/* Comboboxes, Selects, Popovers and Tooltips (reka-ui poppers) copy their
+content's z-index (100 in frappe-ui) onto this wrapper, which put them
+under every dialog: .dialog-overlay above is 100, and ChildTable's row
+editor and DoctypeList's phone filter/sort sheets raise theirs to 1050
+(the AI Assistant panel is 1051). A Link field's dropdown in the row editor
+opened behind the dialog. Anything that pops out of a control must sit
+above whatever holds that control, so keep this above all of those. */
+[data-reka-popper-content-wrapper] {
+  z-index: 1100 !important;
+}
+
 /* The "N selected" bulk-action bar under a ListView (DoctypeList's own list,
 ChildTable's row grid) - frappe-ui's stock ListSelectBanner floats centered
 over the rows (position: absolute, bottom-6, min-width 596px), which on a

@@ -54,15 +54,18 @@
     @update:model-value="$emit('update:modelValue', $event)"
   />
 
-  <FormControl
-    v-else-if="controlType === 'checkbox'"
-    type="checkbox"
-    :label="field.label"
-    :disabled="isReadOnly"
-    :description="field.description"
-    :model-value="!!modelValue"
-    @update:model-value="$emit('update:modelValue', $event ? 1 : 0)"
-  />
+  <!-- frappe-ui's checkbox FormControl drops `description`, so it is shown
+  here, lined up under the label text. -->
+  <div v-else-if="controlType === 'checkbox'">
+    <FormControl
+      type="checkbox"
+      :label="field.label"
+      :disabled="isReadOnly"
+      :model-value="!!modelValue"
+      @update:model-value="$emit('update:modelValue', $event ? 1 : 0)"
+    />
+    <p v-if="field.description" class="mt-1 whitespace-pre-line pl-[23px] text-xs text-ink-gray-5">{{ field.description }}</p>
+  </div>
 
   <div v-else-if="controlType === 'textarea'">
     <FormControl

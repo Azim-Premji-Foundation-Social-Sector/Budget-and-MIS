@@ -119,8 +119,8 @@
             :values="values"
             :show-name-field="activeTabIdx === 0 && si === 0 && isPromptNamed"
           />
-          <div v-if="segment.tables.length" class="my-6 space-y-6">
-            <ChildTable v-for="field in segment.tables" :key="field.fieldname" :field="field" :parent-values="values" v-model="values[field.fieldname]" />
+          <div v-if="visibleTables(segment.tables).length" class="my-6 space-y-6">
+            <ChildTable v-for="field in visibleTables(segment.tables)" :key="field.fieldname" :field="field" :parent-values="values" v-model="values[field.fieldname]" />
           </div>
         </template>
       </div>
@@ -149,16 +149,16 @@
                 :values="values"
                 :show-name-field="idx === 0 && si === 0 && isPromptNamed"
               />
-              <div v-if="segment.tables.length" class="my-6 space-y-6">
-                <ChildTable v-for="field in segment.tables" :key="field.fieldname" :field="field" :parent-values="values" v-model="values[field.fieldname]" />
+              <div v-if="visibleTables(segment.tables).length" class="my-6 space-y-6">
+                <ChildTable v-for="field in visibleTables(segment.tables)" :key="field.fieldname" :field="field" :parent-values="values" v-model="values[field.fieldname]" />
               </div>
             </template>
           </div>
         </div>
       </div>
 
-      <div v-if="bottomTableFields.length" class="mt-6 space-y-6">
-        <ChildTable v-for="field in bottomTableFields" :key="field.fieldname" :field="field" :parent-values="values" v-model="values[field.fieldname]" />
+      <div v-if="visibleTables(bottomTableFields).length" class="mt-6 space-y-6">
+        <ChildTable v-for="field in visibleTables(bottomTableFields)" :key="field.fieldname" :field="field" :parent-values="values" v-model="values[field.fieldname]" />
       </div>
 
       <ErrorMessage class="mt-4" :message="saveError" />
@@ -227,6 +227,11 @@ function tabSegments(tab) {
   }
   if (start < sections.length) segments.push({ sections: sections.slice(start), tables: [] })
   return segments
+}
+// Child tables honour depends_on too (e.g. Finance user access shows each
+// grant table only while its "By ..." box is ticked).
+function visibleTables(list) {
+  return list.filter((f) => evaluateDependsOn(f.depends_on, values))
 }
 const bottomTableFields = computed(() => {
   const inTabs = new Set(tabs.value.flatMap((t) => t.tables.map((f) => f.fieldname)))

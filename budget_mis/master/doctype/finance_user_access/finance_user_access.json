@@ -13,6 +13,12 @@
   "user_name",
   "import_template_name",
   "grant_access_section",
+  "grant_by_mapping",
+  "grant_by_unit",
+  "column_break_grant_types",
+  "grant_by_number_card",
+  "grant_by_user",
+  "grant_tables_section",
   "units",
   "column_break_grant",
   "number_cards",
@@ -36,7 +42,8 @@
    "fieldname": "mapping",
    "fieldtype": "Table",
    "label": "Mapping (Cost Center + Location Code combinations)",
-   "options": "User mapping"
+   "options": "User mapping",
+   "depends_on": "eval:doc.grant_by_mapping"
   },
   {
    "fieldname": "column_break_ydif",
@@ -87,14 +94,14 @@
   {
    "fieldname": "grant_access_section",
    "fieldtype": "Section Break",
-   "label": "Grant Access",
-   "description": "A user's access is the union of everything below: the Cost Center + Location Code combinations in Mapping, every Cost Center and Location Code of each Unit, every combination on each Number Card, and everything the tagged users can access (followed through their own tags)."
+   "label": "Grant Access"
   },
   {
    "fieldname": "units",
    "fieldtype": "Table",
    "label": "By Unit (all Cost Centers and Location Codes of the Unit)",
-   "options": "Unit Link"
+   "options": "Unit Link",
+   "depends_on": "eval:doc.grant_by_unit"
   },
   {
    "fieldname": "column_break_grant",
@@ -104,28 +111,75 @@
    "fieldname": "number_cards",
    "fieldtype": "Table",
    "label": "By Number Card",
-   "options": "User Access Number Card"
+   "options": "User Access Number Card",
+   "depends_on": "eval:doc.grant_by_number_card"
   },
   {
    "fieldname": "inherit_section",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "depends_on": "eval:doc.grant_by_user"
   },
   {
    "fieldname": "inherit_from_users",
    "fieldtype": "Table",
    "label": "By User (also gets these users' access)",
-   "options": "User Access Inherit User"
+   "options": "User Access Inherit User",
+   "depends_on": "eval:doc.grant_by_user"
   },
   {
    "fieldname": "mapping_section",
    "fieldtype": "Section Break",
-   "label": "By Cost Center and Location Code"
+   "label": "By Cost Center and Location Code",
+   "depends_on": "eval:doc.grant_by_mapping"
+  },
+  {
+   "default": "0",
+   "fieldname": "grant_by_mapping",
+   "fieldtype": "Check",
+   "label": "By Cost Center and Location Code",
+   "description": "Only the exact Cost Center + Location Code pairs listed in the table. Untick and save to remove the rows."
+  },
+  {
+   "default": "0",
+   "fieldname": "grant_by_unit",
+   "fieldtype": "Check",
+   "label": "By Unit",
+   "description": "Every Cost Center and Location Code of each Unit listed. Untick and save to remove the rows."
+  },
+  {
+   "default": "0",
+   "fieldname": "grant_by_number_card",
+   "fieldtype": "Check",
+   "label": "By Number Card",
+   "description": "Every Cost Center + Location Code combination on each Number Card listed (e.g. a state or operating unit card). Untick and save to remove the rows."
+  },
+  {
+   "default": "0",
+   "fieldname": "grant_by_user",
+   "fieldtype": "Check",
+   "label": "By User",
+   "description": "Everything the listed users can see, including what they get from their own grants. Untick and save to remove the rows."
+  },
+  {
+   "fieldname": "column_break_grant_types",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "grant_tables_section",
+   "fieldtype": "Section Break",
+   "depends_on": "eval:doc.grant_by_unit || doc.grant_by_number_card"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
- "links": [],
- "modified": "2026-12-17 12:00:00.000000",
+ "link_display_mode": "Search",
+ "links": [
+  {
+   "link_doctype": "User",
+   "link_fieldname": "name"
+  }
+ ],
+ "modified": "2026-12-18 12:30:00.000000",
  "modified_by": "Administrator",
  "module": "Master",
  "name": "Finance user access",
